@@ -1,0 +1,10 @@
+# Render Blueprint – nove aplikacije dodaju se ovdje i Render ih sam stvori nakon pusha.
+services:
+  - type: web
+    name: aplikacije
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /health
+    autoDeploy: true
