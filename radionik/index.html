@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16120f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<title>RadioNik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: topao, jednostavan kućni radio
+   IDEA: skala starog radija — svaka stanica je tipka na prijemniku
+   PICTURE: zaslon "sada svira" s animiranim ekvilajzerom
+   COLOUR+TYPE: tamni orah + koraljni signal, Outfit
+   LAYOUT: unos gore, tipke stanica u mreži, player traka dolje */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f1ea,#16120f);--card:light-dark(#fffaf3,#221c17);--line:light-dark(#e2d8ca,#3a3029);
+--ink:light-dark(#221a14,#f3ebe1);--mute:light-dark(#7a6a5c,#a8998a);--acc:#ff5a3c;--acc2:light-dark(#ffe1d9,#3d1d16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+/* cijeli ekran: gore unos, u sredini lista koja se pomiče (s klizačem), dolje traka */
+html,body{height:100%}body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.top{flex:none;padding-bottom:6px}
+.scr{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:16px;scrollbar-width:auto;scrollbar-color:var(--acc) transparent}
+.scr::-webkit-scrollbar{width:10px}.scr::-webkit-scrollbar-thumb{background:var(--acc);border-radius:10px;border:2px solid var(--bg)}.scr::-webkit-scrollbar-track{background:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:18px 0 4px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h1 span{color:var(--acc)}
+.ver{font-size:14px;font-weight:600;color:var(--mute);letter-spacing:0;vertical-align:middle;border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.sub{color:var(--mute);margin:6px 0 0}
+form{display:flex;gap:10px;margin:20px 0 6px;flex-wrap:wrap}
+form input{flex:1 1 260px;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 16px;font-size:17px}
+form input:focus{border-color:var(--acc);outline:none}
+.btn{height:52px;padding:0 22px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-weight:600;font-size:17px}
+.btn:disabled{opacity:.6}
+.hint{color:var(--mute);font-size:14px;min-height:22px;margin:4px 0}
+.hint.err{color:var(--acc)}
+</style>
+<div class="wrap top">
+<header>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.6</small></h1>
+  <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
+</header>
+<form id="f" autocomplete="off">
+  <input id="q" placeholder="npr. Antena Zagreb, Narodni radio, HR 1…" aria-label="Ime radio stanice">
+  <button class="btn" id="add">Dodaj stanicu</button>
+</form>
+<div class="hint" id="hint">Možeš upisati i direktnu adresu streama (http…).</div>
+</div>
+<main class="scr" id="scr"><div class="wrap">
+<style>.qp{background:var(--acc2);border:1px solid var(--acc);border-radius:16px;padding:12px 14px;margin:8px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.qp p{margin:0;flex:1 1 240px;font-size:15px}.qp button{height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--acc);color:#fff;font-weight:600}</style>
+<div class="qp" id="upd" hidden><p id="updTxt"></p><button id="updBtn" hidden>Ažuriraj</button></div>
+<p class="hint" id="getApk" hidden><a href="https://nifurdi.github.io/aplikacije/radionik/RadioNik.apk">Preuzmi Android aplikaciju (APK)</a> — s kontrolama na zaključanom ekranu i automatskim ažuriranjem.</p>
+<div class="qp" id="qp" hidden><p id="qpTxt"></p><button id="qpBtn" hidden>Dopusti u postavkama</button></div>
+
+<style>
+.alts{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 0 4px}
+.alts h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.alts ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.alts li button{width:100%;text-align:left;background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.alts li button:hover{border-color:var(--acc)}
+.alts small{color:var(--mute);white-space:nowrap}
+.alts .x{float:right;border:0;background:none;color:var(--mute);font-size:14px;min-height:32px}
+</style>
+<div id="alts" class="alts" hidden></div>
+
+<style>
+h2{font-size:20px;margin:26px 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+h2 small{font-weight:400;font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.st{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 12px;min-height:76px;text-align:left;width:100%;transition:border-color .15s,transform .15s}
+.st:hover{border-color:var(--acc);transform:translateY(-1px)}
+.st.on{border-color:var(--acc);background:var(--acc2)}
+.logo{flex:none;width:48px;height:48px;border-radius:12px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:cover;background:#fff}
+.nm{font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mute)}
+.tools{position:absolute;top:4px;right:4px;display:flex;gap:2px;opacity:0;transition:opacity .15s}
+.cell:hover .tools,.cell:focus-within .tools{opacity:1}
+@media (hover:none){.tools{opacity:1}}
+.tools button{width:30px;height:30px;border-radius:8px;border:0;background:var(--bg);color:var(--mute);font-size:14px;line-height:1}
+.tools button:hover{color:var(--acc)}
+.cell{position:relative}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:28px;text-align:center;color:var(--mute)}
+</style>
+<h2>Moje stanice <small id="cnt"></small></h2>
+<div id="list" class="grid"></div>
+</div></main>
+<style>.sb{position:fixed;right:2px;width:28px;z-index:5;touch-action:none;display:flex;justify-content:center}.sb i{display:block;width:7px;height:100%;border-radius:7px;background:var(--acc);opacity:.75}.sb.drag i{opacity:1;width:9px}</style>
+<div class="sb" id="sb" hidden aria-hidden="true"><i></i></div>
+
+<style>
+.bar{flex:none;position:relative;background:#16120f;color:#f3ebe1;border-top:3px solid var(--acc);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom))}
+.bar .in{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pp{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:22px;display:grid;place-items:center}
+.pp:disabled{opacity:.4}
+.now{flex:1 1 160px}
+.now b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now span{font-size:14px;color:#c8b9a9}
+.eq{display:inline-flex;gap:3px;height:16px;align-items:flex-end;margin-right:6px;vertical-align:-2px}
+.eq i{width:3px;background:var(--acc);height:30%;border-radius:2px}
+.playing .eq i{animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}.eq i:nth-child(4){animation-delay:-.15s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+.nav{display:flex;gap:6px}
+.nav button{width:44px;height:44px;border-radius:12px;border:1px solid #3a3029;background:none;color:#f3ebe1;font-size:16px}
+.vol{display:flex;align-items:center;gap:8px;flex:0 1 180px}
+.qt{height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3029;background:none;color:#f3ebe1;font-weight:600;font-size:14px;white-space:nowrap}
+.qt[aria-pressed=true]{background:#ff5a3c;border-color:#ff5a3c;color:#fff}
+.qt i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7a6a5c;margin-right:8px;vertical-align:1px}
+.qt[aria-pressed=true] i{background:#fff}
+.qt.off:active{background:#3a3029}
+.vol input{width:100%;accent-color:#ff5a3c}
+@media(max-width:600px){.vol{flex:1 1 100%;order:5}}
+</style>
+<div class="bar" id="bar">
+  <div class="in">
+    <button class="pp" id="pp" aria-label="Pokreni ili zaustavi" disabled>▶</button>
+    <div class="now"><b id="nowName">Ništa ne svira</b><span id="nowStat"><span class="eq"><i></i><i></i><i></i><i></i></span><em id="stat">Odaberi stanicu s liste</em></span></div>
+    <div class="nav"><button id="prev" aria-label="Prethodna stanica">⏮</button><button id="next" aria-label="Sljedeća stanica">⏭</button></div>
+    <button class="qt" id="qt" aria-pressed="false" hidden><i></i>Bez prekida</button>
+    <button class="qt off" id="off" hidden aria-label="Ugasi aplikaciju">⏻ Ugasi</button>
+    <label class="vol"><span aria-hidden="true">🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Glasnoća"></label>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='radionik.v1';
+const MIRRORS=['de1','de2','fi1','nl1','at1','all'].map(m=>`https://${m}.api.radio-browser.info`);
+const audio=new Audio();audio.preload='none';
+let hls=null,state={stations:[],vol:.8,last:null},cur=null,urlIdx=0,lastAddedId=null;
+/* U Android aplikaciji (RadioNik.apk) zvuk svira nativni servis s kontrolama na zaključanom ekranu */
+const NATIVE=!!window.RN;let nCode=0,retried=false;
+const nLists=()=>{const L=state.stations;return[L.map(x=>x.name.replace(/\s+/g,' ')).join('\n'),L.map(x=>x.urls[0]).join('\n')]};
+function nativePlay(s){const[n,u]=nLists();RN.play(n,u,state.stations.indexOf(s))}
+function syncNative(){if(!NATIVE||!nCode)return;const[n,u]=nLists();RN.setList(n,u,cur?state.stations.findIndex(x=>x.id===cur.id):-1)}
+const N_TXT={1:'Spajam se…',2:'Uživo',3:'Pauzirano',4:'Stanica trenutno nije dostupna'};
+/* Bez prekida: pozivi, poruke i obavijesti se prikazuju normalno, ali ne stišavaju i ne zaustavljaju radio */
+function quietUI(){if(!NATIVE)return;const on=!!state.quiet;
+  $('qt').hidden=false;$('off').hidden=false;$('qt').setAttribute('aria-pressed',on);$('qt').title=on?'Bez prekida je uključeno':'Bez prekida je isključeno';
+  $('qp').hidden=!on;$('qpBtn').hidden=true;
+  $('qpTxt').textContent='Bez prekida je uključeno: pozivi, poruke i obavijesti se prikazuju kao i inače, ali radio uvijek svira istom glasnoćom i ne zaustavlja se.'}
+/* Automatsko ažuriranje: pri pokretanju provjeri version.json na GitHub Pages i sam skine novu verziju */
+const UPD_URL='https://nifurdi.github.io/aplikacije/radionik/version.json';let updInfo=null,updAuto=true,updLast=0;
+function updShow(t,btn){$('upd').hidden=false;$('updTxt').textContent=t;$('updBtn').hidden=!btn}
+function updRun(){if(!updInfo)return;updShow('Preuzimam novu verziju v'+updInfo.verzija+'…',false);
+  setTimeout(()=>{let ok=false;try{ok=RN.update(updInfo.apk)}catch(e){}
+    updShow(ok?'Nova verzija v'+updInfo.verzija+' je preuzeta. Potvrdi instalaciju u prozoru koji se otvorio.':'Preuzimanje nove verzije nije uspjelo. Provjeri internet.',true)},60)}
+window.rnUpd=st=>{updShow(st===3?'Instalacija je otkazana.':'Instalacija nije uspjela (kod '+st+').',true)};
+async function updCheck(){if(!NATIVE||!RN.ver)return;updLast=Date.now();
+  try{const r=await fetch(UPD_URL+'?t='+Date.now(),{cache:'no-store'});const v=await r.json();
+    if(v&&v.code>RN.ver()&&v.apk){updInfo=v;if(updAuto){updAuto=false;updRun()}else updShow('Dostupna je nova verzija v'+v.verzija+'.',true)}}catch(e){}}
+function setQuiet(on){state.quiet=on;save();try{RN.setQuiet(on)}catch(e){}quietUI()}
+window.rnState=(code,idx)=>{nCode=code;const s=state.stations[idx];
+  if(code&&s){cur=s;if(state.last!==s.id){state.last=s.id;store()}$('nowName').textContent=s.name;$('pp').disabled=false}
+  if(code===4&&cur&&cur.urls.length>1&&!retried){retried=true;cur.urls.push(cur.urls.shift());save();nativePlay(cur);return}
+  if(code===2)retried=false;
+  $('pp').textContent=code===1||code===2?'❚❚':'▶';
+  setStat(code?N_TXT[code]:(cur?'Zaustavljeno — pritisni ▶':'Odaberi stanicu s liste'),code===1||code===2);render()};
+
+/* ---- spremanje ---- */
+/* U Android aplikaciji lista se sprema u memoriju aplikacije (RN.save/RN.load) – ostaje i nakon gašenja i ažuriranja */
+function load(){let raw=null;try{if(window.RN&&RN.load)raw=RN.load()||null}catch(e){}
+  if(!raw)try{raw=localStorage.getItem(KEY)}catch(e){}
+  try{const s=JSON.parse(raw);if(s&&Array.isArray(s.stations))state=Object.assign(state,s)}catch(e){}
+  if(window.RN&&RN.save)store()}
+function store(){const j=JSON.stringify(state);try{localStorage.setItem(KEY,j)}catch(e){}try{if(window.RN&&RN.save)RN.save(j)}catch(e){}}
+function save(){store();syncNative()}
+
+/* ---- pretraga na Radio Browser bazi ---- */
+async function api(path){
+  let lastErr;
+  for(const base of MIRRORS){
+    const ac=new AbortController();const t=setTimeout(()=>ac.abort(),8000);
+    try{const r=await fetch(base+path,{signal:ac.signal});clearTimeout(t);if(r.ok)return await r.json()}
+    catch(e){lastErr=e;clearTimeout(t)}
+  }
+  throw lastErr||new Error('Nema veze');
+}
+function score(s,q){
+  const n=s.name.toLowerCase().trim(),ql=q.toLowerCase().trim();
+  let p=Math.log10((s.clickcount||0)+1)+Math.log10((s.votes||0)+1)*.5;
+  if(n===ql)p+=6;else if(n.startsWith(ql))p+=3;
+  if(s.countrycode==='HR')p+=2;
+  if(s.lastcheckok===1)p+=2;
+  if(location.protocol==='https:'&&!/^https:/.test(s.url_resolved||s.url))p-=5;
+  return p;
+}
+async function search(q){
+  const p=new URLSearchParams({name:q,hidebroken:'true',order:'clickcount',reverse:'true',limit:'30'});
+  let res=await api('/json/stations/search?'+p);
+  if(!res.length){ // pokušaj bez razmaka / sa skraćenim imenom
+    const p2=new URLSearchParams({name:q.split(/\s+/)[0],hidebroken:'true',order:'clickcount',reverse:'true',limit:'30'});
+    if(q.includes(' '))res=await api('/json/stations/search?'+p2);
+  }
+  // ukloni duplikate po streamu
+  const seen=new Set();res=res.filter(s=>{const u=s.url_resolved||s.url;if(!u||seen.has(u))return false;seen.add(u);return true});
+  return res.sort((a,b)=>score(b,q)-score(a,q));
+}
+function toStation(s){
+  const urls=[s.url_resolved,s.url].filter((u,i,a)=>u&&a.indexOf(u)===i);
+  return{id:s.stationuuid,name:s.name.trim(),urls,favicon:s.favicon||'',country:s.countrycode||'',codec:s.codec||'',bitrate:s.bitrate||0,hls:!!s.hls};
+}
+
+/* ---- dodavanje ---- */
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const q=$('q').value.trim();if(!q)return;
+  if(/^https?:\/\//i.test(q)){
+    const host=new URL(q).hostname.replace(/^www\./,'');
+    addStation({id:'url:'+q,name:host,urls:[q],favicon:'',country:'',codec:'',bitrate:0,hls:/\.m3u8/i.test(q)});
+    $('q').value='';hint('Stanica dodana po adresi.');return;
+  }
+  $('add').disabled=true;hint('Tražim „'+q+'“…');$('alts').hidden=true;
+  try{
+    const res=await search(q);
+    if(!res.length){hint('Nisam pronašao stanicu „'+q+'“. Probaj kraće ime ili drugačiji pravopis.',true);return}
+    const best=toStation(res[0]);
+    if(state.stations.some(s=>s.id===best.id)){hint('„'+best.name+'“ je već na listi.')}
+    else{addStation(best);hint('Dodano: '+best.name+'. Klikni na nju za slušanje.')}
+    lastAddedId=best.id;$('q').value='';
+    showAlts(res.slice(1,8).map(toStation));
+  }catch(err){hint('Ne mogu se spojiti na bazu radio stanica. Provjeri internet vezu.',true)}
+  finally{$('add').disabled=false}
+});
+function hint(t,err){const h=$('hint');h.textContent=t;h.className='hint'+(err?' err':'')}
+function addStation(s){state.stations.push(s);save();render()}
+function showAlts(list){
+  const box=$('alts');if(!list.length){box.hidden=true;return}
+  box.innerHTML='<button class="x" id="altx">Zatvori ✕</button><h3>Nije prava? Odaberi drugu:</h3><ul>'+
+    list.map((s,i)=>`<li><button data-i="${i}"><span>${esc(s.name)}</span><small>${esc([s.country,s.codec,s.bitrate?s.bitrate+' kbps':''].filter(Boolean).join(' · '))}</small></button></li>`).join('')+'</ul>';
+  box.hidden=false;
+  $('altx').onclick=()=>box.hidden=true;
+  box.querySelectorAll('li button').forEach(b=>b.onclick=()=>{
+    const s=list[+b.dataset.i];
+    if(state.stations.some(x=>x.id===s.id)){hint('„'+s.name+'“ je već na listi.');return}
+    const i=state.stations.findIndex(x=>x.id===lastAddedId);
+    if(i>=0){if(cur&&cur.id===lastAddedId)stop();state.stations[i]=s}else state.stations.push(s);
+    lastAddedId=s.id;save();render();hint('Zamijenjeno: '+s.name);box.hidden=true;
+  });
+}
+
+/* ---- prikaz liste ---- */
+function render(){
+  const L=state.stations;
+  $('cnt').textContent=L.length?L.length+(L.length===1?' stanica':' stanica'):'';
+  if(!L.length){$('list').innerHTML='<div class="empty">Lista je prazna. Upiši ime stanice gore, npr. <b>Antena Zagreb</b>.</div>';return}
+  $('list').innerHTML=L.map((s,i)=>`<div class="cell">
+    <button class="st${cur&&cur.id===s.id?' on':''}" data-i="${i}" aria-label="Slušaj ${esc(s.name)}">
+      <span class="logo">${s.favicon?`<img src="${esc(s.favicon)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:esc((s.name[0]||'?').toUpperCase())}</span>
+      <span><span class="nm">${esc(s.name)}</span><br><span class="meta">${esc([s.country,s.codec,s.bitrate?s.bitrate+' kbps':''].filter(Boolean).join(' · ')||'live stream')}</span></span>
+    </button>
+    <span class="tools">
+      <button data-up="${i}" aria-label="Pomakni gore" title="Pomakni gore">↑</button>
+      <button data-del="${i}" aria-label="Ukloni" title="Ukloni">✕</button>
+    </span></div>`).join('');
+  $('list').querySelectorAll('img').forEach(img=>img.onerror=()=>{const sp=img.parentNode;const n=sp.closest('.st').querySelector('.nm').textContent;sp.textContent=(n[0]||'?').toUpperCase()});
+}
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del!=null){const i=+b.dataset.del,s=state.stations[i];if(cur&&cur.id===s.id)stop();state.stations.splice(i,1);save();render();hint('Uklonjeno: '+s.name);return}
+  if(b.dataset.up!=null){const i=+b.dataset.up;if(i>0){const L=state.stations;[L[i-1],L[i]]=[L[i],L[i-1]];save();render()}return}
+  if(b.dataset.i!=null){const s=state.stations[+b.dataset.i];if(NATIVE){cur&&cur.id===s.id&&(nCode===1||nCode===2||nCode===3)?RN.cmd('toggle'):play(s);return}if(cur&&cur.id===s.id&&!audio.paused)pause();else play(s)}
+});
+
+/* ---- reprodukcija ---- */
+function setStat(t,playing){$('stat').textContent=t;$('bar').classList.toggle('playing',!!playing)}
+function killHls(){if(hls){hls.destroy();hls=null}}
+function loadHlsLib(){return new Promise((ok,no)=>{if(window.Hls)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function play(s){
+  if(NATIVE){cur=s;state.last=s.id;retried=false;save();render();$('nowName').textContent=s.name;$('pp').disabled=false;setStat('Spajam se…',true);nativePlay(s);if(!s.id.startsWith('url:'))api('/json/url/'+s.id).catch(()=>{});return}
+  cur=s;urlIdx=0;state.last=s.id;save();render();
+  $('nowName').textContent=s.name;$('pp').disabled=false;
+  updateSession();
+  tryUrl();
+  // javi bazi da je stanica slušana (pomaže rangiranju)
+  if(!s.id.startsWith('url:'))api('/json/url/'+s.id).catch(()=>{});
+}
+let att=0;
+function fail(my){if(my!==att||!cur)return;att++;urlIdx++;tryUrl()}
+async function tryUrl(){
+  const s=cur;if(!s)return;const my=++att;
+  const u=s.urls[urlIdx];
+  if(!u){setStat('Stanica trenutno ne emitira ili je stream nedostupan.');$('pp').textContent='▶';return}
+  setStat('Spajam se…');killHls();
+  const isHls=s.hls||/\.m3u8(\?|$)/i.test(u);
+  try{
+    if(isHls&&!audio.canPlayType('application/vnd.apple.mpegurl')){
+      await loadHlsLib();
+      if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(u);hls.attachMedia(audio);hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)next()})}
+      else throw new Error('hls');
+    }else{audio.src=u}
+    await audio.play();
+  }catch(err){
+    if(err&&err.name==='NotAllowedError'){setStat('Pritisni ▶ za početak');$('pp').textContent='▶';return}
+    fail(my);
+  }
+  function next(){fail(my)}
+}
+audio.addEventListener('error',()=>{if(!cur||!audio.src)return;fail(att)});
+audio.addEventListener('playing',()=>{setStat('Uživo',true);$('pp').textContent='❚❚';setPS('playing')});
+audio.addEventListener('waiting',()=>setStat('Učitavam…',true));
+audio.addEventListener('pause',()=>{if(cur)setStat('Pauzirano');$('pp').textContent='▶';setPS('paused')});
+audio.addEventListener('stalled',()=>{if(!audio.paused)setStat('Slab signal, čekam…',true)});
+
+function pause(){audio.pause()}
+function resume(){if(!cur)return;tryUrl()} // live: uvijek se spoji na trenutni prijenos
+function stop(){if(NATIVE){RN.cmd('stop');cur=null;$('nowName').textContent='Ništa ne svira';$('pp').disabled=true;render();return}killHls();audio.pause();audio.removeAttribute('src');audio.load();cur=null;setStat('Odaberi stanicu s liste');$('nowName').textContent='Ništa ne svira';$('pp').textContent='▶';$('pp').disabled=true;render()}
+function step(d){const L=state.stations;if(!L.length)return;if(NATIVE&&nCode){RN.cmd(d>0?'next':'prev');return}let i=cur?L.findIndex(s=>s.id===cur.id):-1;i=(i+d+L.length)%L.length;play(L[i])}
+
+$('pp').onclick=()=>{if(!cur)return;if(NATIVE){nCode===0||nCode===4?play(cur):RN.cmd('toggle');return}audio.paused?resume():pause()};
+$('qt').onclick=()=>setQuiet(!state.quiet);
+$('updBtn').onclick=updRun;
+$('off').onclick=()=>{try{RN.exit()}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-updLast>3600e3)updCheck()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NATIVE){try{RN.setQuiet(!!state.quiet)}catch(e){}quietUI()}});
+/* stalno vidljiv klizač za listu stanica (vuče se prstom) */
+const scr=$('scr'),sb=$('sb');let sbDrag=null;
+function sbUpd(){const sh=scr.scrollHeight,ch=scr.clientHeight;if(sh<=ch+2){sb.hidden=true;return}sb.hidden=false;
+  const r=scr.getBoundingClientRect(),th=Math.max(48,ch*ch/sh);sb.style.height=th+'px';sb.style.top=(r.top+(ch-th)*scr.scrollTop/(sh-ch))+'px'}
+scr.addEventListener('scroll',sbUpd,{passive:true});addEventListener('resize',sbUpd);new ResizeObserver(sbUpd).observe(scr);new MutationObserver(sbUpd).observe(scr,{childList:true,subtree:true});
+sb.addEventListener('pointerdown',e=>{sbDrag={y:e.clientY,t:scr.scrollTop};sb.setPointerCapture(e.pointerId);sb.classList.add('drag')});
+sb.addEventListener('pointermove',e=>{if(!sbDrag)return;const sh=scr.scrollHeight,ch=scr.clientHeight,th=sb.offsetHeight;scr.scrollTop=sbDrag.t+(e.clientY-sbDrag.y)*(sh-ch)/Math.max(1,ch-th)});
+const sbEnd=()=>{sbDrag=null;sb.classList.remove('drag')};sb.addEventListener('pointerup',sbEnd);sb.addEventListener('pointercancel',sbEnd);
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('vol').oninput=e=>{audio.volume=+e.target.value;state.vol=audio.volume;save()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();$('pp').click()}if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+
+/* ---- kontrole na zaključanom ekranu / u pozadini ---- */
+function setPS(v){if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=v}catch(e){}}
+function updateSession(){
+  if(!('mediaSession' in navigator)||!cur)return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:cur.name,artist:'RadioNik · uživo',artwork:cur.favicon?[{src:cur.favicon,sizes:'256x256'}]:[]});
+    navigator.mediaSession.setActionHandler('play',resume);
+    navigator.mediaSession.setActionHandler('pause',pause);
+    navigator.mediaSession.setActionHandler('stop',stop);
+    navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
+    navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
+  }catch(e){}
+}
+
+/* ---- start ---- */
+load();
+audio.volume=state.vol;$('vol').value=state.vol;
+render();
+const last=state.stations.find(s=>s.id===state.last);
+if(last){cur=last;$('nowName').textContent=last.name;$('pp').disabled=false;setStat('Zadnja stanica — pritisni ▶');render();updateSession()}
+if(NATIVE){try{RN.setQuiet(!!state.quiet)}catch(e){}quietUI();updCheck()}
+else{$('getApk').hidden=location.protocol!=='https:';if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(NATIVE){try{const st=RN.state();if(st){const[c,i]=st.split(',').map(Number);rnState(c,i)}}catch(e){}}
+}
+</script>
+</body>
+</html>
