@@ -46,7 +46,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.2</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.3</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -113,6 +113,7 @@ h2 small{font-weight:400;font-size:14px;color:var(--mute)}
 .qt[aria-pressed=true]{background:#ff5a3c;border-color:#ff5a3c;color:#fff}
 .qt i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7a6a5c;margin-right:8px;vertical-align:1px}
 .qt[aria-pressed=true] i{background:#fff}
+.qt.off:active{background:#3a3029}
 .vol input{width:100%;accent-color:#ff5a3c}
 @media(max-width:600px){.vol{flex:1 1 100%;order:5}}
 </style>
@@ -122,6 +123,7 @@ h2 small{font-weight:400;font-size:14px;color:var(--mute)}
     <div class="now"><b id="nowName">Ništa ne svira</b><span id="nowStat"><span class="eq"><i></i><i></i><i></i><i></i></span><em id="stat">Odaberi stanicu s liste</em></span></div>
     <div class="nav"><button id="prev" aria-label="Prethodna stanica">⏮</button><button id="next" aria-label="Sljedeća stanica">⏭</button></div>
     <button class="qt" id="qt" aria-pressed="false" hidden><i></i>Bez prekida</button>
+    <button class="qt off" id="off" hidden aria-label="Ugasi aplikaciju">⏻ Ugasi</button>
     <label class="vol"><span aria-hidden="true">🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Glasnoća"></label>
   </div>
 </div>
@@ -142,7 +144,7 @@ function syncNative(){if(!NATIVE||!nCode)return;const[n,u]=nLists();RN.setList(n
 const N_TXT={1:'Spajam se…',2:'Uživo',3:'Pauzirano',4:'Stanica trenutno nije dostupna'};
 /* Bez prekida: pozivi, poruke i obavijesti se prikazuju normalno, ali ne stišavaju i ne zaustavljaju radio */
 function quietUI(){if(!NATIVE)return;const on=!!state.quiet;
-  $('qt').hidden=false;$('qt').setAttribute('aria-pressed',on);$('qt').title=on?'Bez prekida je uključeno':'Bez prekida je isključeno';
+  $('qt').hidden=false;$('off').hidden=false;$('qt').setAttribute('aria-pressed',on);$('qt').title=on?'Bez prekida je uključeno':'Bez prekida je isključeno';
   $('qp').hidden=!on;$('qpBtn').hidden=true;
   $('qpTxt').textContent='Bez prekida je uključeno: pozivi, poruke i obavijesti se prikazuju kao i inače, ali radio uvijek svira istom glasnoćom i ne zaustavlja se.'}
 function setQuiet(on){state.quiet=on;save();try{RN.setQuiet(on)}catch(e){}quietUI()}
@@ -301,6 +303,7 @@ function step(d){const L=state.stations;if(!L.length)return;if(NATIVE&&nCode){RN
 $('pp').onclick=()=>{if(!cur)return;if(NATIVE){nCode===0||nCode===4?play(cur):RN.cmd('toggle');return}audio.paused?resume():pause()};
 $('qt').onclick=()=>setQuiet(!state.quiet);
 $('updBtn').onclick=updRun;
+$('off').onclick=()=>{try{RN.exit()}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-updLast>3600e3)updCheck()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NATIVE){try{RN.setQuiet(!!state.quiet)}catch(e){}quietUI()}});
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);

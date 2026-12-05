@@ -148,6 +148,12 @@ brg.methods = [
         ("sget-object", 0, f_inst), ("if-eqz", 0, "r"),
         ("const-string", 0, "quiet"), ("const/4", 1, 0), ("const/4", 2, 0),
         iv(BRG, "send", SEND, [4, 0, 1, 1, 2]), (":", "r"), ("return-void",)], annotations=[JSI]),
+    Method(BRG, "exit", "()V", PUB, 3 + 1, [  # stop radio + close the app
+        ("sget-object", 0, f_inst), ("if-eqz", 0, "f"),
+        ("const-string", 0, "stop"), ("const/4", 1, 0), ("const/4", 2, 0), iv(BRG, "send", SEND, [3, 0, 1, 1, 2]),
+        (":", "f"), ("iget-object", 0, 3, f_a),
+        (":", "ts"), iv(ACT, "finishAndRemoveTask", "()V", [0]), (":", "te"),
+        ("return-void",), (":", "h"), ("return-void",)], tries=[("ts", "te", "h")], annotations=[JSI]),
     Method(BRG, "ver", "()I", PUB, 2, [("const/16", 0, VCODE), ("return", 0)], annotations=[JSI]),
     Method(BRG, "update", "(" + STR + ")Z", PUB, 7 + 2, update_code, tries=[("ts", "te", "h")], annotations=[JSI]),
     Method(BRG, "state", "()" + STR, PUB, 3 + 1, [
