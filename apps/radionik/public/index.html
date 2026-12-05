@@ -20,6 +20,7 @@
 --ink:light-dark(#221a14,#f3ebe1);--mute:light-dark(#7a6a5c,#a8998a);--acc:#ff5a3c;--acc2:light-dark(#ffe1d9,#3d1d16)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:120px}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -46,7 +47,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.3</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.4</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -147,6 +148,16 @@ function quietUI(){if(!NATIVE)return;const on=!!state.quiet;
   $('qt').hidden=false;$('off').hidden=false;$('qt').setAttribute('aria-pressed',on);$('qt').title=on?'Bez prekida je uključeno':'Bez prekida je isključeno';
   $('qp').hidden=!on;$('qpBtn').hidden=true;
   $('qpTxt').textContent='Bez prekida je uključeno: pozivi, poruke i obavijesti se prikazuju kao i inače, ali radio uvijek svira istom glasnoćom i ne zaustavlja se.'}
+/* Automatsko ažuriranje: pri pokretanju provjeri version.json na GitHub Pages i sam skine novu verziju */
+const UPD_URL='https://nifurdi.github.io/aplikacije/radionik/version.json';let updInfo=null,updAuto=true,updLast=0;
+function updShow(t,btn){$('upd').hidden=false;$('updTxt').textContent=t;$('updBtn').hidden=!btn}
+function updRun(){if(!updInfo)return;updShow('Preuzimam novu verziju v'+updInfo.verzija+'…',false);
+  setTimeout(()=>{let ok=false;try{ok=RN.update(updInfo.apk)}catch(e){}
+    updShow(ok?'Nova verzija v'+updInfo.verzija+' je preuzeta. Potvrdi instalaciju u prozoru koji se otvorio.':'Preuzimanje nove verzije nije uspjelo. Provjeri internet.',true)},60)}
+window.rnUpd=st=>{updShow(st===3?'Instalacija je otkazana.':'Instalacija nije uspjela (kod '+st+').',true)};
+async function updCheck(){if(!NATIVE||!RN.ver)return;updLast=Date.now();
+  try{const r=await fetch(UPD_URL+'?t='+Date.now(),{cache:'no-store'});const v=await r.json();
+    if(v&&v.code>RN.ver()&&v.apk){updInfo=v;if(updAuto){updAuto=false;updRun()}else updShow('Dostupna je nova verzija v'+v.verzija+'.',true)}}catch(e){}}
 function setQuiet(on){state.quiet=on;save();try{RN.setQuiet(on)}catch(e){}quietUI()}
 window.rnState=(code,idx)=>{nCode=code;const s=state.stations[idx];
   if(code&&s){cur=s;state.last=s.id;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}$('nowName').textContent=s.name;$('pp').disabled=false}
