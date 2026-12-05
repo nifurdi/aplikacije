@@ -118,6 +118,12 @@ update_code = [
     ("const/4", 0, 1), ("return", 0),
     (":", "h"), ("const/4", 0, 0), ("return", 0)]
 
+
+SPF, SPE = "Landroid/content/SharedPreferences;", "Landroid/content/SharedPreferences$Editor;"
+def prefs(dst, ctx_reg, tmp, tmp2):
+    return [("const-string", tmp, "radionik"), ("const/4", tmp2, 0),
+            iv(CTX, "getSharedPreferences", "(" + STR + "I)" + SPF, [ctx_reg, tmp, tmp2]), ("move-result-object", dst)]
+
 # ------------------------------------------------------------------ Bridge (called from JS)
 f_a = F(BRG, "a", MAIN)
 brg = Cls(BRG, OBJ); brg.ifields = [("a", MAIN)]
@@ -154,6 +160,17 @@ brg.methods = [
         (":", "f"), ("iget-object", 0, 3, f_a),
         (":", "ts"), iv(ACT, "finishAndRemoveTask", "()V", [0]), (":", "te"),
         ("return-void",), (":", "h"), ("return-void",)], tries=[("ts", "te", "h")], annotations=[JSI]),
+    # station list etc. kept in SharedPreferences: written immediately, survives closing, updates, kills
+    Method(BRG, "save", "(" + STR + ")V", PUB, 3 + 2, [
+        ("iget-object", 0, 3, f_a), *prefs(0, 0, 1, 2),
+        ("invoke-interface", [0], (SPF, "edit", "()" + SPE)), ("move-result-object", 0),
+        ("const-string", 1, "state"), ("invoke-interface", [0, 1, 4], (SPE, "putString", "(" + STR + STR + ")" + SPE)),
+        ("invoke-interface", [0], (SPE, "commit", "()Z")), ("return-void",)], annotations=[JSI]),
+    Method(BRG, "load", "()" + STR, PUB, 3 + 1, [
+        ("iget-object", 0, 3, f_a), *prefs(0, 0, 1, 2),
+        ("const-string", 1, "state"), ("const-string", 2, ""),
+        ("invoke-interface", [0, 1, 2], (SPF, "getString", "(" + STR + STR + ")" + STR)), ("move-result-object", 0),
+        ("return-object", 0)], annotations=[JSI]),
     Method(BRG, "ver", "()I", PUB, 2, [("const/16", 0, VCODE), ("return", 0)], annotations=[JSI]),
     Method(BRG, "update", "(" + STR + ")Z", PUB, 7 + 2, update_code, tries=[("ts", "te", "h")], annotations=[JSI]),
     Method(BRG, "state", "()" + STR, PUB, 3 + 1, [

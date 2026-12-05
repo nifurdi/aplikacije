@@ -32,7 +32,7 @@ assert fkeys == sorted(fkeys), "fields unsorted"
 FMT = {0x0e: "10x", 0x0f: "11x", 0x11: "11x", 0x0a: "11x", 0x0c: "11x", 0x21: "12x", 0x12: "11n", 0x13: "21s",
        0x14: "31i", 0x15: "21h", 0x16: "21s", 0x1a: "21c", 0x1c: "21c", 0x1f: "21c", 0x22: "21c", 0x23: "22c",
        0x29: "20t", 0x46: "23x", 0x4b: "23x", 0x52: "22c", 0x54: "22c", 0x55: "22c", 0x59: "22c", 0x5b: "22c",
-       0x5c: "22c", 0x62: "21c", 0x69: "21c", 0x63: "21c", 0x6a: "21c", 0x6e: "35c", 0x6f: "35c", 0x70: "35c", 0x71: "35c", 0x74: "3rc", 0x90: "23x", 0x94: "23x"}
+       0x5c: "22c", 0x62: "21c", 0x69: "21c", 0x63: "21c", 0x6a: "21c", 0x6e: "35c", 0x6f: "35c", 0x70: "35c", 0x71: "35c", 0x72: "35c", 0x74: "3rc", 0x90: "23x", 0x94: "23x"}
 for x in range(0x32, 0x38): FMT[x] = "22t"
 for x in range(0x38, 0x3e): FMT[x] = "21t"
 SZ = {"10x": 1, "11x": 1, "12x": 1, "11n": 1, "21s": 2, "21h": 2, "31i": 3, "21c": 2, "22c": 2, "23x": 2,
@@ -138,7 +138,7 @@ def verify(cls, mname, proto, access, cof):
         elif 0x38 <= op <= 0x3d:
             if not (isobj(st[A8]) or isint(st[A8])): err(pc, f"if-z on {st[A8]}")
             flow(pc + s16(w[pc + 1]), st)
-        elif op in (0x6e, 0x6f, 0x70, 0x71, 0x74):
+        elif op in (0x6e, 0x6f, 0x70, 0x71, 0x72, 0x74):
             if op == 0x74: cnt = A8; r = list(range(w[pc + 2], w[pc + 2] + cnt)); op = 0x6e
             else: cnt = B4; r = [w[pc + 2] & 0xf, (w[pc + 2] >> 4) & 0xf, (w[pc + 2] >> 8) & 0xf, w[pc + 2] >> 12, A4][:cnt]
             mc, mn, (mr, mps, _) = Md[w[pc + 1]]

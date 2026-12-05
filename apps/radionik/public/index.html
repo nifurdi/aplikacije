@@ -47,7 +47,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.4</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.5</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -160,15 +160,20 @@ async function updCheck(){if(!NATIVE||!RN.ver)return;updLast=Date.now();
     if(v&&v.code>RN.ver()&&v.apk){updInfo=v;if(updAuto){updAuto=false;updRun()}else updShow('Dostupna je nova verzija v'+v.verzija+'.',true)}}catch(e){}}
 function setQuiet(on){state.quiet=on;save();try{RN.setQuiet(on)}catch(e){}quietUI()}
 window.rnState=(code,idx)=>{nCode=code;const s=state.stations[idx];
-  if(code&&s){cur=s;state.last=s.id;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}$('nowName').textContent=s.name;$('pp').disabled=false}
+  if(code&&s){cur=s;if(state.last!==s.id){state.last=s.id;store()}$('nowName').textContent=s.name;$('pp').disabled=false}
   if(code===4&&cur&&cur.urls.length>1&&!retried){retried=true;cur.urls.push(cur.urls.shift());save();nativePlay(cur);return}
   if(code===2)retried=false;
   $('pp').textContent=code===1||code===2?'❚❚':'▶';
   setStat(code?N_TXT[code]:(cur?'Zaustavljeno — pritisni ▶':'Odaberi stanicu s liste'),code===1||code===2);render()};
 
 /* ---- spremanje ---- */
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.stations))state=Object.assign(state,s)}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}syncNative()}
+/* U Android aplikaciji lista se sprema u memoriju aplikacije (RN.save/RN.load) – ostaje i nakon gašenja i ažuriranja */
+function load(){let raw=null;try{if(window.RN&&RN.load)raw=RN.load()||null}catch(e){}
+  if(!raw)try{raw=localStorage.getItem(KEY)}catch(e){}
+  try{const s=JSON.parse(raw);if(s&&Array.isArray(s.stations))state=Object.assign(state,s)}catch(e){}
+  if(window.RN&&RN.save)store()}
+function store(){const j=JSON.stringify(state);try{localStorage.setItem(KEY,j)}catch(e){}try{if(window.RN&&RN.save)RN.save(j)}catch(e){}}
+function save(){store();syncNative()}
 
 /* ---- pretraga na Radio Browser bazi ---- */
 async function api(path){

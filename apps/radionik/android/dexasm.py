@@ -42,7 +42,7 @@ OPS = {
     "sget-boolean": (0x63, "21c", "field"), "sput-boolean": (0x6a, "21c", "field"),
     "invoke-virtual": (0x6e, "35c", "method"), "invoke-super": (0x6f, "35c", "method"),
     "invoke-direct": (0x70, "35c", "method"), "invoke-static": (0x71, "35c", "method"),
-    "invoke-virtual/range": (0x74, "3rc", "method"),
+    "invoke-virtual/range": (0x74, "3rc", "method"), "invoke-interface": (0x72, "35c", "method"),
     "add-int": (0x90, "23x", None), "rem-int": (0x94, "23x", None),
 }
 for i, n in enumerate(["eq", "ne", "lt", "ge", "gt", "le"]):
