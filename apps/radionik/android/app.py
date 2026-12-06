@@ -31,7 +31,7 @@ def ctor_super(sup, extra=()):
 f_inst = F(SVC, "inst", SVC); f_mp = F(SVC, "mp", MP); f_names = F(SVC, "names", "[" + STR); f_urls = F(SVC, "urls", "[" + STR)
 f_idx = F(SVC, "idx", "I"); f_code = F(SVC, "code", "I"); f_fg = F(SVC, "fg", "Z"); f_res = F(SVC, "resume", "Z")
 f_ses = F(SVC, "session", MS); f_nm = F(SVC, "nm", NM); f_am = F(SVC, "am", AM); f_nz = F(SVC, "noisy", NZ); f_wl = F(SVC, "wl", WL)
-f_quiet = F(SVC, "quiet", "Z"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
+f_quiet = F(SVC, "quiet", "Z"); f_vol = F(SVC, "vol", "F"); f_volset = F(SVC, "volSet", "Z"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
 f_web = F(MAIN, "web", WV)
 def call(n, d="()V", regs=None): return iv(SVC, n, d, regs)
 
@@ -154,6 +154,12 @@ brg.methods = [
         ("sget-object", 0, f_inst), ("if-eqz", 0, "r"),
         ("const-string", 0, "quiet"), ("const/4", 1, 0), ("const/4", 2, 0),
         iv(BRG, "send", SEND, [4, 0, 1, 1, 2]), (":", "r"), ("return-void",)], annotations=[JSI]),
+    Method(BRG, "setVolume", "(F)V", PUB, 3 + 2, [  # glasnoća 0..1 iz klizača u aplikaciji
+        ("sput", 4, f_vol), ("const/4", 0, 1), ("sput-boolean", 0, f_volset),
+        ("sget-object", 0, f_inst), ("if-eqz", 0, "r"),
+        ("iget-object", 1, 0, f_mp), ("if-eqz", 1, "r"),
+        (":", "ts"), iv(MP, "setVolume", "(FF)V", [1, 4, 4]), (":", "te"),
+        (":", "r"), ("return-void",), (":", "h"), ("return-void",)], tries=[("ts", "te", "h")], annotations=[JSI]),
     Method(BRG, "exit", "()V", PUB, 3 + 1, [  # stop radio + close the app
         ("sget-object", 0, f_inst), ("if-eqz", 0, "f"),
         ("const-string", 0, "stop"), ("const/4", 1, 0), ("const/4", 2, 0), iv(BRG, "send", SEND, [3, 0, 1, 1, 2]),
@@ -204,7 +210,7 @@ nz.methods = [
 
 # ------------------------------------------------------------------ Service
 svc = Cls(SVC, SERV, [OPL, OEL, AFL])
-svc.sfields = [("inst", SVC), ("quiet", "Z")]
+svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F"), ("volSet", "Z")]
 svc.ifields = [("mp", MP), ("names", "[" + STR), ("urls", "[" + STR), ("idx", "I"), ("code", "I"), ("fg", "Z"),
                ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL)]
 GSS = (CTX, "getSystemService", "(" + STR + ")" + OBJ)
@@ -281,6 +287,9 @@ start = [
     ("const/4", 3, 1), iv(MP, "setWakeMode", "(" + CTX + "I)V", [2, p0, 3]),
     iv(MP, "setOnPreparedListener", "(" + OPL + ")V", [2, p0]),
     iv(MP, "setOnErrorListener", "(" + OEL + ")V", [2, p0]),
+    ("sget-boolean", 3, f_volset), ("if-eqz", 3, "nv"),
+    ("sget", 3, f_vol), iv(MP, "setVolume", "(FF)V", [2, 3, 3]),
+    (":", "nv"),
     (":", "ts"),
     ("aget-object", 3, 0, 1), iv(MP, "setDataSource", "(" + STR + ")V", [2, 3]),
     iv(MP, "prepareAsync", "()V", [2]),
