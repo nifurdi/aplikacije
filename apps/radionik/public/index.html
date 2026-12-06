@@ -52,7 +52,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap top">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.6</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.7</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -340,7 +340,10 @@ sb.addEventListener('pointerdown',e=>{sbDrag={y:e.clientY,t:scr.scrollTop};sb.se
 sb.addEventListener('pointermove',e=>{if(!sbDrag)return;const sh=scr.scrollHeight,ch=scr.clientHeight,th=sb.offsetHeight;scr.scrollTop=sbDrag.t+(e.clientY-sbDrag.y)*(sh-ch)/Math.max(1,ch-th)});
 const sbEnd=()=>{sbDrag=null;sb.classList.remove('drag')};sb.addEventListener('pointerup',sbEnd);sb.addEventListener('pointercancel',sbEnd);
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-$('vol').oninput=e=>{audio.volume=+e.target.value;state.vol=audio.volume;save()};
+/* glasnoća: u Android aplikaciji ide nativnom servisu koji pušta radio */
+const nVol=v=>{if(NATIVE)try{RN.setVol(v)}catch(e){}};
+$('vol').oninput=e=>{const v=+e.target.value;audio.volume=v;state.vol=v;nVol(v)};
+$('vol').onchange=()=>store();
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();$('pp').click()}if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
 
 /* ---- kontrole na zaključanom ekranu / u pozadini ---- */
@@ -363,7 +366,7 @@ audio.volume=state.vol;$('vol').value=state.vol;
 render();
 const last=state.stations.find(s=>s.id===state.last);
 if(last){cur=last;$('nowName').textContent=last.name;$('pp').disabled=false;setStat('Zadnja stanica — pritisni ▶');render();updateSession()}
-if(NATIVE){try{RN.setQuiet(!!state.quiet)}catch(e){}quietUI();updCheck()}
+if(NATIVE){nVol(state.vol);try{RN.setQuiet(!!state.quiet)}catch(e){}quietUI();updCheck()}
 else{$('getApk').hidden=location.protocol!=='https:';if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(NATIVE){try{const st=RN.state();if(st){const[c,i]=st.split(',').map(Number);rnState(c,i)}}catch(e){}}
 }

@@ -31,7 +31,7 @@ def ctor_super(sup, extra=()):
 f_inst = F(SVC, "inst", SVC); f_mp = F(SVC, "mp", MP); f_names = F(SVC, "names", "[" + STR); f_urls = F(SVC, "urls", "[" + STR)
 f_idx = F(SVC, "idx", "I"); f_code = F(SVC, "code", "I"); f_fg = F(SVC, "fg", "Z"); f_res = F(SVC, "resume", "Z")
 f_ses = F(SVC, "session", MS); f_nm = F(SVC, "nm", NM); f_am = F(SVC, "am", AM); f_nz = F(SVC, "noisy", NZ); f_wl = F(SVC, "wl", WL)
-f_quiet = F(SVC, "quiet", "Z"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
+f_quiet = F(SVC, "quiet", "Z"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
 f_web = F(MAIN, "web", WV)
 def call(n, d="()V", regs=None): return iv(SVC, n, d, regs)
 
@@ -56,6 +56,7 @@ main.methods = [
         ("sput-object", 0, f_web),
         ("const-string", 1, "file:///android_asset/index.html"), iv(WV, "loadUrl", "(" + STR + ")V", [0, 1]),
         iv(ACT, "setContentView", "(Landroid/view/View;)V", [p0, 0]),
+        ("const/4", 2, 3), iv(ACT, "setVolumeControlStream", "(I)V", [p0, 2]),
         ("return-void",)]),
     Method(MAIN, "onNewIntent", "(" + INT + ")V", PUB, 3 + 2, [
         iv(ACT, "onNewIntent", "(" + INT + ")V", [3, 4], "invoke-super"),
@@ -171,6 +172,11 @@ brg.methods = [
         ("const-string", 1, "state"), ("const-string", 2, ""),
         ("invoke-interface", [0, 1, 2], (SPF, "getString", "(" + STR + STR + ")" + STR)), ("move-result-object", 0),
         ("return-object", 0)], annotations=[JSI]),
+    Method(BRG, "setVol", "(F)V", PUB, 2 + 2, [  # volume slider -> radio player
+        ("sput", 3, f_vol), ("sget-object", 0, f_inst), ("if-eqz", 0, "r"),
+        ("iget-object", 0, 0, f_mp), ("if-eqz", 0, "r"),
+        (":", "ts"), iv(MP, "setVolume", "(FF)V", [0, 3, 3]), (":", "te"),
+        (":", "r"), ("return-void",), (":", "h"), ("return-void",)], tries=[("ts", "te", "h")], annotations=[JSI]),
     Method(BRG, "ver", "()I", PUB, 2, [("const/16", 0, VCODE), ("return", 0)], annotations=[JSI]),
     Method(BRG, "update", "(" + STR + ")Z", PUB, 7 + 2, update_code, tries=[("ts", "te", "h")], annotations=[JSI]),
     Method(BRG, "state", "()" + STR, PUB, 3 + 1, [
@@ -204,7 +210,7 @@ nz.methods = [
 
 # ------------------------------------------------------------------ Service
 svc = Cls(SVC, SERV, [OPL, OEL, AFL])
-svc.sfields = [("inst", SVC), ("quiet", "Z")]
+svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F")]
 svc.ifields = [("mp", MP), ("names", "[" + STR), ("urls", "[" + STR), ("idx", "I"), ("code", "I"), ("fg", "Z"),
                ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL)]
 GSS = (CTX, "getSystemService", "(" + STR + ")" + OBJ)
@@ -311,7 +317,7 @@ quit_ = [  # L=1
     ("const/4", 0, 1), iv(SERV, "stopForeground", "(Z)V", [1, 0]),
     ("const/4", 0, 0), ("iput-boolean", 0, 1, f_fg),
     iv(SERV, "stopSelf", "()V", [1]), ("return-void",)]
-on_prepared = [iv(MP, "start", "()V", [2]), ("const/4", 0, 2), call("setCode", "(I)V", [1, 0]), ("return-void",)]
+on_prepared = [("sget", 0, f_vol), iv(MP, "setVolume", "(FF)V", [2, 0, 0]), iv(MP, "start", "()V", [2]), ("const/4", 0, 2), call("setCode", "(I)V", [1, 0]), ("return-void",)]
 on_error = [call("release", regs=[1]), ("const/4", 0, 4), call("setCode", "(I)V", [1, 0]), ("const/4", 0, 1), ("return", 0)]
 L = 2; p0, p1 = L, L + 1
 focus = [
@@ -441,6 +447,7 @@ apply_mode = [  # "Bez prekida": no audio focus held -> nothing can duck, fade o
 
 svc.methods = [
     Method(SVC, "<init>", "()V", CTOR, 1, ctor_super(SERV)),
+    Method(SVC, "<clinit>", "()V", 0x10008, 1, [("const/high16", 0, 0x3f800000), ("sput", 0, f_vol), ("return-void",)]),
     Method(SVC, "onCreate", "()V", PUB, 6, on_create),
     Method(SVC, "onBind", "(" + INT + ")Landroid/os/IBinder;", PUB, 3, [("const/4", 0, 0), ("return-object", 0)]),
     Method(SVC, "onStartCommand", "(" + INT + "II)I", PUB, 4 + 4, on_start),
@@ -462,7 +469,7 @@ svc.methods = [
     Method(SVC, "onDestroy", "()V", PUB, 2, on_destroy),
     Method(SVC, "applyMode", "()V", PUB, 5, apply_mode),
 ]
-svc.methods[4].tries = [("ts", "te", "h")]
+next(m for m in svc.methods if m.name == "start").tries = [("ts", "te", "h")]
 
 def dex():
     return build([main, brg, cb, nz, svc])

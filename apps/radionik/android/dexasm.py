@@ -39,7 +39,7 @@ OPS = {
     "iget": (0x52, "22c", "field"), "iget-object": (0x54, "22c", "field"), "iget-boolean": (0x55, "22c", "field"),
     "iput": (0x59, "22c", "field"), "iput-object": (0x5b, "22c", "field"), "iput-boolean": (0x5c, "22c", "field"),
     "sget-object": (0x62, "21c", "field"), "sput-object": (0x69, "21c", "field"),
-    "sget-boolean": (0x63, "21c", "field"), "sput-boolean": (0x6a, "21c", "field"),
+    "sget-boolean": (0x63, "21c", "field"), "sget": (0x60, "21c", "field"), "sput": (0x67, "21c", "field"), "sput-boolean": (0x6a, "21c", "field"),
     "invoke-virtual": (0x6e, "35c", "method"), "invoke-super": (0x6f, "35c", "method"),
     "invoke-direct": (0x70, "35c", "method"), "invoke-static": (0x71, "35c", "method"),
     "invoke-virtual/range": (0x74, "3rc", "method"), "invoke-interface": (0x72, "35c", "method"),
