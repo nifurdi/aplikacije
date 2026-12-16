@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7a4a2a">
+<title>Indijski čaj</title>
+<meta name="claude:search" content="Recept za indijski čaj (chai) s mlijekom i začinima, s kalkulatorom količine. Upišeš željenu količinu u decilitrima, litrama ili postotku i aplikacija proporcionalno preračuna vodu, mlijeko, vrećice čaja, šećer, cimet, đumbir i klinčiće. Topla smeđa kartična stranica prilagođena mobitelu.">
+<style>
+  :root { color-scheme:light dark; --bg:light-dark(#fbf6ef,#1d1612); --card:light-dark(#fff,#2a201a); --ink:light-dark(#3b2a1e,#f3e8dc); --muted:light-dark(#8a7563,#b9a594); --accent:#c46f30; --line:light-dark(#eadfd2,#3f3128); }
+  :root[data-theme=light]{color-scheme:light} :root[data-theme=dark]{color-scheme:dark}
+  input, button { color:var(--ink); background:var(--card); }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  main { max-width:520px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:1.7rem; margin:8px 0 2px; }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  h2 { font-size:1.1rem; margin:0 0 12px; }
+  .modes { display:flex; gap:6px; margin-bottom:12px; }
+  .modes button { flex:1; padding:10px 0; border:1px solid var(--line); background:var(--bg); border-radius:10px; font-size:1rem; color:var(--ink); }
+  .modes button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .row { display:flex; align-items:center; gap:8px; }
+  .row input { flex:1; min-width:0; font-size:1.6rem; padding:8px 12px; border:1px solid var(--line); border-radius:10px; text-align:center; }
+  .row .unit { font-size:1.2rem; width:2.2em; }
+  .step { width:48px; height:48px; border-radius:50%; border:1px solid var(--line); background:var(--bg); font-size:1.5rem; color:var(--accent); }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .quick button { padding:8px 12px; border:1px solid var(--line); background:var(--card); border-radius:999px; font-size:.9rem; color:var(--ink); }
+  .info { margin-top:10px; color:var(--muted); font-size:.95rem; }
+  ul.ing { list-style:none; padding:0; margin:0; }
+  ul.ing li { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px dashed var(--line); }
+  ul.ing li:last-child { border-bottom:0; }
+  ul.ing .amt { font-weight:700; text-align:right; white-space:nowrap; }
+  ul.ing .sec { padding-top:14px; color:var(--muted); font-size:.85rem; text-transform:uppercase; letter-spacing:.05em; border-bottom:0; }
+  .note { font-size:.85rem; color:var(--muted); margin-top:10px; }
+  ol { padding-left:20px; margin:0; } ol li { margin-bottom:8px; }
+  .serve { font-weight:700; color:var(--accent); margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>☕ Indijski čaj</h1>
+  <p class="sub">Osnovni recept: 11 dl (6 dl vode + 5 dl mlijeka)</p>
+
+  <section class="card">
+    <h2>Koliko čaja želiš?</h2>
+    <div class="modes">
+      <button data-mode="dl" class="on">dl</button>
+      <button data-mode="l">litre</button>
+      <button data-mode="pct">%</button>
+    </div>
+    <div class="row">
+      <button class="step" id="minus" aria-label="Manje">−</button>
+      <input id="amount" type="number" inputmode="decimal" min="0" step="any" value="11">
+      <span class="unit" id="unit">dl</span>
+      <button class="step" id="plus" aria-label="Više">+</button>
+    </div>
+    <div class="quick" id="quick"></div>
+    <div class="info" id="info"></div>
+  </section>
+
+  <section class="card">
+    <h2>Sastojci</h2>
+    <ul class="ing" id="list"></ul>
+    <p class="note" id="small" style="display:none">Za ovako malu količinu jedna vrećica je jača od recepta: drži je u vodi kraće ili je izvadi ranije.</p>
+    <p class="note">Vrećice čaja i klinčići zaokruženi su na cijele komade, žličice na četvrtine.</p>
+  </section>
+
+  <section class="card">
+    <h2>Priprema</h2>
+    <ol>
+      <li>U lonac ulij vodu, dodaj vrećice crnog čaja i klinčiće i pusti da zakipi.</li>
+      <li>Kad voda zavrije, ulij mlijeko te dodaj šećer, cimet i đumbir u prahu.</li>
+      <li>Pusti da se još kratko kuha dok miješaš te procijedi prije posluživanja.</li>
+    </ol>
+    <p class="serve">Poslužiti toplo!</p>
+  </section>
+  <p class="note" style="text-align:center">v1.0.0</p>
+</main>
+<script>
+const BASE_DL = 11;
+const state = { mode: 'dl', factor: 1 };
+const $ = id => document.getElementById(id);
+const fmtNum = (n, d=1) => (Math.round(n * 10**d) / 10**d).toLocaleString('hr-HR');
+
+// Spoons: nearest quarter, shown as fraction
+function spoons(x) {
+  const q = Math.round(x * 4) / 4;
+  if (q === 0) return x > 0 ? 'prstohvat' : '0';
+  const whole = Math.floor(q), frac = q - whole;
+  const f = {0:'',0.25:'¼',0.5:'½',0.75:'¾'}[frac];
+  const txt = (whole ? whole + (f ? ' ' : '') : '') + f;
+  return txt + ' žličic' + spoonEnd(q);
+}
+function spoonEnd(q) {
+  if (q !== Math.floor(q)) return 'e';
+  const n = q % 100, l = q % 10;
+  if (l === 1 && n !== 11) return 'a';
+  if (l >= 2 && l <= 4 && (n < 12 || n > 14)) return 'e';
+  return 'a';
+}
+function pieces(x, one, few, many) {
+  const n = Math.max(1, Math.round(x));
+  const m = n % 100, l = n % 10;
+  const w = (l === 1 && m !== 11) ? one : (l >= 2 && l <= 4 && (m < 12 || m > 14)) ? few : many;
+  return n + ' ' + w;
+}
+function liquid(dl) {
+  return dl < 1 ? Math.round(dl*100) + ' ml' : fmtNum(dl) + ' dl';
+}
+function sugar(f) {
+  const a = spoons(4*f), b = spoons(5*f);
+  if (a === b) return a;
+  return a.replace(/ žličic.$/, '') + ' – ' + b;
+}
+
+function render() {
+  const f = state.factor;
+  const total = BASE_DL * f;
+  $('list').innerHTML = [
+    ['Voda', liquid(6*f)],
+    ['Obično mlijeko', liquid(5*f)],
+    ['Vrećice crnog čaja', pieces(4*f, 'vrećica', 'vrećice', 'vrećica')],
+    ['Šećer', sugar(f)],
+    ['sec', 'Začini'],
+    ['Cimet', spoons(0.5*f)],
+    ['Đumbir u prahu', spoons(1*f) + '<br><small style="font-weight:400;color:var(--muted)">ili komadić svježeg</small>'],
+    ['Cijeli klinčići', pieces(4*f, 'klinčić', 'klinčića', 'klinčića')],
+  ].map(([k,v]) => k === 'sec' ? `<li class="sec">${v}</li>` : `<li><span>${k}</span><span class="amt">${v}</span></li>`).join('');
+  $('info').textContent = `Ukupno ${fmtNum(total)} dl tekućine · ${fmtNum(f*100,0)} % osnovnog recepta`;
+  $('small').style.display = (4*f < 0.75) ? 'block' : 'none';
+}
+
+function factorFromInput() {
+  const v = parseFloat(String($('amount').value).replace(',', '.'));
+  if (!isFinite(v) || v < 0) return null;
+  if (state.mode === 'dl') return v / BASE_DL;
+  if (state.mode === 'l') return v * 10 / BASE_DL;
+  return v / 100;
+}
+function valueFromFactor(f) {
+  const v = state.mode === 'dl' ? f*BASE_DL : state.mode === 'l' ? f*BASE_DL/10 : f*100;
+  return Math.round(v * 100) / 100;
+}
+const QUICK = { dl:[1,2.5,5,11,22], l:[0.5,1,1.1,2,3], pct:[10,25,50,100,200] };
+const STEP = { dl:1, l:0.25, pct:10 };
+const UNIT = { dl:'dl', l:'l', pct:'%' };
+
+function setMode(m) {
+  state.mode = m;
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('unit').textContent = UNIT[m];
+  $('amount').value = valueFromFactor(state.factor);
+  $('quick').innerHTML = QUICK[m].map(v => `<button data-v="${v}">${v.toLocaleString('hr-HR')} ${UNIT[m]}</button>`).join('');
+  save();
+}
+function setValue(v) { $('amount').value = Math.max(0, Math.round(v*100)/100); onInput(); }
+function onInput() { const f = factorFromInput(); if (f !== null) { state.factor = f; render(); save(); } }
+function save() { try { localStorage.setItem('chai', JSON.stringify(state)); } catch(e){} }
+
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('amount').addEventListener('input', onInput);
+$('plus').onclick = () => setValue((parseFloat($('amount').value)||0) + STEP[state.mode]);
+$('minus').onclick = () => setValue((parseFloat($('amount').value)||0) - STEP[state.mode]);
+$('quick').addEventListener('click', e => { const v = e.target.dataset.v; if (v) setValue(parseFloat(v)); });
+
+try { Object.assign(state, JSON.parse(localStorage.getItem('chai')) || {}); } catch(e){}
+setMode(state.mode); render();
+</script>
+</body>
+</html>
