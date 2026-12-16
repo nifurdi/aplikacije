@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Svijet 4">
 <meta name="theme-color" content="#18625f">
-<title>Istražujemo naš svijet 4 – Skripta, kartice i ispit (v1.3.1)</title>
+<title>Istražujemo naš svijet 4 – Skripta, kartice i ispit (v1.4)</title>
 <style>
 :root{--bg:#fbf4e6;--ink:#1d2b29;--teal:#18625f;--teal2:#2a8a84;--coral:#e0664a;--sun:#f5c25f;--mint:#d9eee7;--card:#ffffff;--muted:#66756f;--line:#e7dccb}
 *{box-sizing:border-box}
@@ -88,7 +88,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:10px 0 0}
       <h1>Istražujemo naš svijet 4</h1>
       <div class="sub">Skripta, kartice i probni ispit</div>
     </div>
-    <span class="ver">v1.3.1</span>
+    <span class="ver">v1.4</span>
   </div>
 </header>
 
@@ -133,14 +133,14 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:10px 0 0}
   <section class="view" id="v-ispit">
     <div class="hero">
       <h2>Probni ispit znanja</h2>
-      <p>Odaberi jedan odgovor za svako pitanje, zatim predaj ispit. Na kraju dobivaš rezultat i objašnjenja.</p>
+      <p>Svaki put dobivaš drugačiji ispit: 12 pitanja iz banke od 24, s promiješanim odgovorima. Odaberi odgovor za svako pitanje, zatim predaj ispit. Na kraju dobivaš rezultat i objašnjenja.</p>
     </div>
     <div id="examScore"></div>
     <div id="exam"></div>
     <button class="primary" id="submitExam">Predaj ispit</button>
     <button class="ghost" id="restartExam" style="display:none">Riješi ispit ponovno</button>
   </section>
-  <footer>Verzija 1.3.1 · iPhone: dodaj na početni zaslon (Dijeli → Dodaj na početni zaslon)</footer>
+  <footer>Verzija 1.4 · svaki ispit je drugačiji · iPhone: dodaj na početni zaslon (Dijeli → Dodaj na početni zaslon)</footer>
 </main>
 
 <nav>
@@ -263,7 +263,7 @@ function mark(ok){
 function go(d){ if(!deck.length) return; idx=Math.min(deck.length-1,Math.max(0,idx+d)); render(); }
 
 /* ---------- ISPIT ---------- */
-const EXAM = [
+const EXAM_BANK = [
  {q:"Koliko kostiju ima odrasla osoba?",o:["106","206","306","46"],c:1,w:"Odrasla osoba ima 206 kostiju."},
  {q:"Koji organ primi zrak i u kojem se krv obogaćuje kisikom?",o:["Srce","Pluća","Jetra","Bubreg"],c:1,w:"U plućima krv preuzima kisik, a otpušta ugljikov dioksid."},
  {q:"Kojim redom hrana prolazi kroz probavne organe?",o:["Želudac → usta → jednjak → crijevo","Usta → jednjak → želudac → tanko crijevo → debelo crijevo","Usta → želudac → jednjak → crijevo","Jednjak → usta → želudac → crijevo"],c:1,w:"Probava počinje u ustima, a hrana putuje kroz jednjak do želuca i crijeva."},
@@ -275,10 +275,32 @@ const EXAM = [
  {q:"Koja je najvažnija mjera za spriječavanje širenja zaraznih bolesti?",o:["Dijeljenje pribora za jelo","Redovito pranje ruku","Nedostatak sna","Preskakanje obroka"],c:1,w:"Redovito pranje ruku i kašljanje u nadlanicu sprječavaju širenje bolesti."},
  {q:"Koliko sati u prosjeku trebaju spavati odrasli?",o:["Do osam sati","Do dva sata","Do dvanaest sati","Do četiri sata"],c:0,w:"Odrasla osoba treba spavati do osam sati, a djeca više od deset sati."},
  {q:"Što se treba reći ako ti netko ponudi cigaretu, alkohol ili drogu?",o:["Da, ali samo jednom","NE","Ovisi o društvu","Ne znam"],c:1,w:"Alkohol, cigarete i droga veliki su neprijatelji zdravlja. Odlučno reci NE!"},
- {q:"Koji se mišići stežu pri kašljanju?",o:["Trbušni mišići","Mišići nogu","Mišići lica","Mišići prstiju"],c:0,w:"Trbušni mišići stežu se kad kašljemo ili kad ustajemo iz kreveta."}
+ {q:"Koji se mišići stežu pri kašljanju?",o:["Trbušni mišići","Mišići nogu","Mišići lica","Mišići prstiju"],c:0,w:"Trbušni mišići stežu se kad kašljemo ili kad ustajemo iz kreveta."},
+
+ {q:"Što štiti rebra?",o:["Mozak","Srce i pluća","Bubrege","Jetru"],c:1,w:"Rebra štite srce i pluća."},
+ {q:"Gdje počinje probava hrane?",o:["U želucu","U ustima","U tankom crijevu","U jednjaku"],c:1,w:"Probava počinje u ustima, gdje zubi usitnjavaju hranu, a slina je omekšava."},
+ {q:"Što krv prenosi kroz tijelo?",o:["Samo vodu","Hranu i kisik","Zrak","Mokraću"],c:1,w:"Krv kroz krvne žile prenosi hranu i kisik do svih dijelova tijela."},
+ {q:"Koje osjetilo čini nos?",o:["Vid","Sluh","Njuh","Dodir"],c:2,w:"Nos je organ osjetila njuha."},
+ {q:"Koja bolest uzrokuje svrbež i kožni osip s mjehurićima?",o:["Gripa","Upala grla","Vodene kozice","Šarlah"],c:2,w:"Vodene kozice imaju svrbež i kožni osip s mjehurićima ispunjenim tekućinom."},
+ {q:"Koliko tekućine treba piti dnevno?",o:["Oko pola litre","Oko litru i pol","Pet litara","Jednu čašu"],c:1,w:"Treba piti oko litru i pol tekućine dnevno, a najbolja je voda."},
+ {q:"Koliko sati spavaju djeca?",o:["Manje od pet sati","Do osam sati","Više od deset sati","Do šest sati"],c:2,w:"Djeca trebaju spavati više od deset sati, a odrasli do osam sati."},
+ {q:"Kako se prenosi gripa?",o:["Kapljicama iz nosa i grla","Hranom iz hladnjaka","Kroz kožu","Samo krpeljima"],c:0,w:"Gripa se prenosi kapljicama iz nosa i grla."},
+ {q:"Zašto treba nositi kacigu pri vožnji biciklom?",o:["Radi ljepšeg izgleda","Da se zaštiti mozak","Zbog propisa o boji","Da se bolje čuje"],c:1,w:"Kaciga štiti mozak od ozljeda."},
+ {q:"Što je pubertet?",o:["Bolest","Vrijeme važnih promjena u tijelu nakon devete godine","Način disanja","Vrsta prehrane"],c:1,w:"Pubertet je vrijeme u kojem se nakon devete godine događaju važne promjene u tijelu."},
+ {q:"Što odlučno trebaš reći ako ti netko ponudi alkohol, cigarete ili drogu?",o:["Da, jednom","NE","Ovisi o društvu","Pitaj prijatelja"],c:1,w:"Alkohol, cigarete i droga veliki su neprijatelji zdravlja. Odlučno reci NE!"},
+ {q:"Koji mikroorganizmi uzrokuju zarazne bolesti?",o:["Kosti","Sitna, nevidljiva bića","Veliki sisavci","Biljke"],c:1,w:"Zarazne bolesti uzrokuju mikroorganizmi, sitna i nevidljiva bića."}
 ];
 
+let EXAM=[];
 let answers=[], submitted=false;
+function newExam(){
+  const pool=[...EXAM_BANK].sort(()=>Math.random()-0.5).slice(0,12);
+  EXAM=pool.map(x=>{
+    const opts=x.o.map((o,j)=>({o,j})).sort(()=>Math.random()-0.5);
+    return {q:x.q,o:opts.map(t=>t.o),c:opts.findIndex(t=>t.j===x.c),w:x.w};
+  });
+  answers=[]; submitted=false;
+}
 function renderExam(){
   document.getElementById("exam").innerHTML=EXAM.map((x,i)=>`
    <div class="q" id="q${i}">
@@ -316,7 +338,7 @@ function submitExam(){
   document.getElementById("restartExam").style.display="";
 }
 function restartExam(){
-  answers=[]; submitted=false;
+  newExam();
   document.getElementById("examScore").innerHTML="";
   document.getElementById("submitExam").disabled=false;
   document.getElementById("restartExam").style.display="none";
@@ -347,6 +369,7 @@ document.getElementById("restartExam").onclick=restartExam;
 renderSkripta();
 makeDeck();
 render();
+newExam();
 renderExam();
 </script>
 </body>
