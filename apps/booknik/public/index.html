@@ -2,714 +2,803 @@
 <html lang="hr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BookNik v1.2</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BookNik v1.3</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-  :root{--bg:#f4f1ea;--ink:#2b2622;--acc:#8b3a2b;--card:#fff}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
-  header{background:var(--ink);color:#fff;padding:14px 18px;display:flex;align-items:baseline;gap:10px}
-  header h1{margin:0;font-size:22px}
-  .ver{opacity:.7;font-size:13px}
-  main{max-width:760px;margin:0 auto;padding:14px}
-  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}
-  button,.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px;cursor:pointer;display:inline-block}
-  button.sec{background:#6b625a}
-  button:disabled{opacity:.35;cursor:default}
-  #camBox{background:#000;border-radius:10px;padding:8px;margin-bottom:12px}
-  #video{width:100%;border-radius:6px;display:block}
-  .card{background:var(--card);border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-  input,select{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin-bottom:8px;background:#fff}
-  .opt{display:flex;align-items:center;gap:6px;font-size:15px;width:auto;margin:0}
-  .opt input{width:auto;margin:0}
-  #pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-  .pg{background:#fff;border-radius:8px;padding:6px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-  .pg img{width:100%;height:150px;object-fit:contain;background:#eee;border-radius:4px}
-  .pg .num{font-size:12px;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pg .ops{display:flex;gap:4px;justify-content:center}
-  .pg .ops button{padding:4px 8px;font-size:13px}
-  .pg .tx{font-size:11px;color:#2a7a3a}
-  .empty{color:#777;text-align:center;padding:16px 0}
-  #status{font-size:14px;color:#555;min-height:20px;margin-top:4px}
-  #editor{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:10;padding:10px}
-  #editor[hidden]{display:none!important}
-  .ebox{text-align:center;color:#fff}
-  .hint{font-size:14px;margin:4px 0 10px}
-  #stage{position:relative;display:inline-block;touch-action:none;user-select:none}
-  #eimg{display:block;max-width:92vw;max-height:66vh}
+  :root{--bg:#f5f2ec;--ink:#24201c;--acc:#8b3a2b;--muted:#8a8178;--card:#fff;--line:#e4ded5}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden}
+  .screen{display:none;min-height:100vh}
+  .screen.on{display:block}
+  header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header .ver{font-size:12px;opacity:.6}
+  main{max-width:860px;margin:0 auto;padding:14px 14px 110px}
+  button{font:inherit;border:0;border-radius:11px;padding:11px 15px;background:var(--acc);color:#fff;cursor:pointer;touch-action:manipulation}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  button.light{background:#fff;color:var(--ink)}
+  button:disabled{opacity:.4}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  input[type=text],input:not([type]),select{font:inherit;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px;color:var(--ink)}
+  select{width:auto;margin-bottom:0}
+  .check{display:flex;align-items:center;gap:6px;font-size:15px}
+  .check input{width:20px;height:20px;margin:0}
+  .book{display:flex;align-items:center;gap:12px;padding:14px;background:#fff;border-radius:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer}
+  .book .t{flex:1;min-width:0}
+  .book .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+  .book .t small{color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:26px 0;margin:0}
+  #pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+  .pg{background:#fff;border-radius:12px;padding:8px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .pg img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#ece8e1;border-radius:6px;display:block}
+  .pg .num{font-size:12px;color:var(--muted);margin:6px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pg .ops{display:flex;gap:4px}
+  .pg .ops button{padding:7px 0;flex:1;font-size:15px;background:#efe9e1;color:var(--ink)}
+  .pg .ops button:disabled{opacity:.3}
+  #prog{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:12px 16px 16px;display:none;z-index:40}
+  #prog.on{display:block}
+  #prog .lbl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}
+  .bar{height:8px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:#e9a58f;transition:width .25s}
+  #camView{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column;padding-bottom:86px}
+  #camView.on{display:flex}
+  #video{flex:1;width:100%;object-fit:cover;min-height:0;background:#000}
+  #camBar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#fff;gap:10px}
+  #shutter{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#ccc;padding:0}
+  #shutter:active{background:#fff}
+  #counter{font-size:14px;min-width:90px;text-align:right}
+  #editor{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:25;display:none;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+  #editor.on{display:flex}
+  #stage{position:relative;display:inline-block;touch-action:none;user-select:none;max-width:100%}
+  #eimg{display:block;max-width:94vw;max-height:70vh}
   #poly{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-  #poly polygon{fill:rgba(139,58,43,.2);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
-  .pt{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#8b3a2b;border:3px solid #fff;touch-action:none;cursor:grab}
+  #poly polygon{fill:rgba(139,58,43,.18);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+  .pt{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--acc);border:3px solid #fff;touch-action:none}
+  .hint{color:#fff;font-size:14px;margin:0 0 10px;text-align:center}
+  #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;max-width:92vw;text-align:center}
+  #toast.on{opacity:1}
 </style>
 </head>
 <body>
-<header><h1>BookNik</h1><span class="ver">v1.2</span></header>
-<main>
-  <div class="bar">
-    <button id="btnCam">📷 Kamera</button>
-    <label class="btn" for="camIn">📸 Kamera telefona</label>
-    <label class="btn" for="fileIn">📁 Dodaj datoteke</label>
-    <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
-    <input type="file" id="fileIn" accept="image/*,application/pdf" multiple hidden>
-  </div>
 
-  <div id="camBox" hidden>
-    <video id="video" autoplay playsinline muted></video>
-    <div class="bar" style="margin:8px 0 0">
-      <button id="btnShot">📸 Snimi stranicu</button>
-      <button class="sec" id="btnCamOff">Zatvori kameru</button>
-    </div>
-  </div>
+<section id="home" class="screen on">
+  <header><h1>BookNik</h1><span class="ver">v1.3</span></header>
+  <main>
+    <div class="row" style="margin-bottom:12px"><button id="btnNew">+ Nova knjiga</button></div>
+    <div id="books"></div>
+  </main>
+</section>
 
-  <div class="card">
-    <input id="title" placeholder="Naslov knjige (opcionalno)">
-    <input id="author" placeholder="Autor (opcionalno)">
-    <div class="bar">
-      <select id="size" style="width:auto;margin:0">
-        <option value="a4">A4</option>
-        <option value="letter">Letter</option>
-      </select>
-      <label class="opt"><input type="checkbox" id="scan" checked> Izgled skenera</label>
+<section id="book" class="screen">
+  <header>
+    <button class="light" id="btnBack">←</button>
+    <h1 id="bookTitle">Knjiga</h1>
+    <span class="ver">v1.3</span>
+  </header>
+  <main>
+    <div class="card">
+      <input type="text" id="title" placeholder="Naslov knjige">
+      <input type="text" id="author" placeholder="Autor">
+      <div class="row">
+        <select id="size"><option value="a4">A4</option><option value="letter">Letter</option></select>
+        <label class="check"><input type="checkbox" id="scan" checked> Izgled skenera</label>
+      </div>
     </div>
-  </div>
+    <div class="row" style="margin-bottom:12px">
+      <button id="btnCam">📷 Kamera</button>
+      <button class="ghost" id="btnFile">📁 Dodaj datoteke</button>
+      <input type="file" id="fileIn" accept="image/*,application/pdf" multiple hidden>
+    </div>
+    <div class="card">
+      <div id="pages"></div>
+      <p id="count" class="empty"></p>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="ghost" id="btnOcr">🔤 Prepoznaj tekst</button>
+      <select id="wordMode"><option value="images">Word: slike stranica</option><option value="text">Word: uređivi tekst</option></select>
+    </div>
+    <div class="row">
+      <button id="btnPdf">⬇ PDF</button>
+      <button id="btnWord">⬇ Word</button>
+      <button class="ghost" id="btnDelBook">Obriši knjigu</button>
+    </div>
+  </main>
+</section>
 
-  <div class="card">
-    <div id="pages"></div>
-    <p id="count" class="empty"></p>
-  </div>
-
-  <div class="card">
-    <div class="bar">
-      <button class="sec" id="btnOcr">🔤 Prepoznaj tekst (OCR)</button>
-      <select id="wordMode" style="width:auto;margin:0">
-        <option value="images">Word: slike stranica</option>
-        <option value="text">Word: uredivi tekst</option>
-      </select>
-    </div>
-    <div class="bar" style="margin:0">
-      <button id="btnPdf">⬇ Izvezi PDF</button>
-      <button id="btnWord">⬇ Izvezi Word</button>
-      <button class="sec" id="btnClear">Obriši sve</button>
-    </div>
-  </div>
-  <div id="status"></div>
-</main>
-
-<div id="editor" hidden>
-  <div class="ebox">
-    <p class="hint">Povuci četiri kuta na rub papira, pa pritisni Primijeni.</p>
-    <div id="stage">
-      <img id="eimg" alt="">
-      <svg id="poly" viewBox="0 0 1 1" preserveAspectRatio="none"><polygon points=""/></svg>
-      <div class="pt" data-i="0"></div><div class="pt" data-i="1"></div>
-      <div class="pt" data-i="2"></div><div class="pt" data-i="3"></div>
-    </div>
-    <div class="bar" style="justify-content:center;margin:12px 0 0">
-      <button class="sec" id="eAuto">Auto</button>
-      <button id="eOk">Primijeni</button>
-      <button class="sec" id="eCancel">Odustani</button>
-    </div>
+<div id="camView">
+  <video id="video" autoplay playsinline muted></video>
+  <div id="camBar">
+    <button class="light" id="btnCamClose">Gotovo</button>
+    <button id="shutter" aria-label="Snimi"></button>
+    <span id="counter"></span>
   </div>
 </div>
 
-<canvas id="cv" hidden></canvas>
+<div id="editor">
+  <p class="hint">Povuci četiri kuta na rub papira</p>
+  <div id="stage">
+    <img id="eimg" alt="">
+    <svg id="poly" viewBox="0 0 1 1" preserveAspectRatio="none"><polygon points=""/></svg>
+    <div class="pt" data-i="0"></div><div class="pt" data-i="1"></div>
+    <div class="pt" data-i="2"></div><div class="pt" data-i="3"></div>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:14px">
+    <button class="light" id="eAuto">Auto</button>
+    <button id="eOk">Primijeni</button>
+    <button class="light" id="eCancel">Odustani</button>
+  </div>
+</div>
+
+<div id="prog">
+  <div class="lbl"><span id="progLbl"></span><span id="progPct">0%</span></div>
+  <div class="bar"><i id="progBar"></i></div>
+</div>
+<div id="toast"></div>
 
 <script>
-const APP_VERSION = '1.2';
-let pages = [];        // { orig (dataURL), corners [[x,y]x4 TL,TR,BR,BL normalised], data (dataURL), w, h, name, text }
-let stream = null;
-let ocrWorker = null;
-let editing = -1, ecorners = null, dragI = -1;
-
+const VER = '1.3';
+let cur = null, pages = [];
 const $ = id => document.getElementById(id);
-const say = t => { $('status').textContent = t; };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const scanMode = () => $('scan').checked;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const plug = n => (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins[n] : undefined;
+const scanOn = () => $('scan').checked;
 
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let toastT = 0;
+function toast(t) {
+  const el = $('toast');
+  el.textContent = t;
+  el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), 2600);
 }
+function progress(label, frac) {
+  const p = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+  $('prog').classList.add('on');
+  $('progLbl').textContent = label;
+  $('progPct').textContent = p + '%';
+  $('progBar').style.width = p + '%';
+}
+function progressDone(msg) {
+  progress(msg || 'Gotovo', 1);
+  setTimeout(() => $('prog').classList.remove('on'), 900);
+}
+function progressHide() { $('prog').classList.remove('on'); }
 
-/* ================= image helpers ================= */
-function loadImg(src) {
+/* ---------- storage (IndexedDB: knjige i stranice se spremaju automatski) ---------- */
+let db = null;
+function openDb() {
   return new Promise((res, rej) => {
-    const i = new Image();
-    i.onload = () => res(i);
-    i.onerror = () => rej(new Error('Ne mogu učitati sliku.'));
-    i.src = src;
+    const r = indexedDB.open('booknik', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('books', { keyPath: 'id' });
+      d.createObjectStore('pages', { keyPath: 'id' }).createIndex('book', 'bookId');
+    };
+    r.onsuccess = () => { db = r.result; res(); };
+    r.onerror = () => rej(r.error);
   });
 }
-
-async function decode(url) {
-  const im = await loadImg(url);
-  const c = document.createElement('canvas');
-  c.width = im.naturalWidth;
-  c.height = im.naturalHeight;
-  c.getContext('2d').drawImage(im, 0, 0);
-  return c;
+const rq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const put = (s, v) => rq(db.transaction(s, 'readwrite').objectStore(s).put(v));
+const del = (s, k) => rq(db.transaction(s, 'readwrite').objectStore(s).delete(k));
+const getOne = (s, k) => rq(db.transaction(s, 'readonly').objectStore(s).get(k));
+const getAll = s => rq(db.transaction(s, 'readonly').objectStore(s).getAll());
+async function pagesOf(bookId) {
+  const all = await rq(db.transaction('pages', 'readonly').objectStore('pages').index('book').getAll(bookId));
+  return all.sort((a, b) => a.order - b.order);
 }
 
-function canvasFrom(src, maxSide) {
-  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-  const k = Math.min(1, maxSide / Math.max(w, h));
+/* ---------- image helpers ---------- */
+function fitCanvas(src, maxSide) {
+  const w0 = src.width, h0 = src.height;
+  const k = Math.min(1, maxSide / Math.max(w0, h0));
   const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(w * k));
-  c.height = Math.max(1, Math.round(h * k));
+  c.width = Math.max(1, Math.round(w0 * k));
+  c.height = Math.max(1, Math.round(h0 * k));
   const g = c.getContext('2d');
   g.fillStyle = '#fff';
   g.fillRect(0, 0, c.width, c.height);
   g.drawImage(src, 0, 0, c.width, c.height);
   return c;
 }
+const canvasBlob = (c, q) => new Promise(res => c.toBlob(res, 'image/jpeg', q));
+function blobToDataURL(b) {
+  return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
+}
+async function blobToBase64(b) { return (await blobToDataURL(b)).split(',')[1]; }
 
-function imageFileToCanvas(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      c.getContext('2d').drawImage(img, 0, 0);
-      URL.revokeObjectURL(url);
-      resolve(c);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Ne mogu otvoriti: ' + file.name)); };
-    img.src = url;
+/* ---------- worker: uklanjanje kuta, ispravljanje perspektive i izgled skenera ---------- */
+const WSRC = `
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+function solveLin(A,b){
+  const n=b.length;const M=A.map((r,i)=>r.concat([b[i]]));
+  for(let c=0;c<n;c++){
+    let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    const t=M[c];M[c]=M[p];M[p]=t;
+    const pv=M[c][c];if(Math.abs(pv)<1e-12)continue;
+    for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/pv;if(f===0)continue;for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k];}
+  }
+  return M.map((r,i)=>Math.abs(r[i])<1e-12?0:r[n]/r[i]);
+}
+function homog(from,to){
+  const A=[],b=[];
+  for(let i=0;i<4;i++){
+    const x=from[i][0],y=from[i][1],u=to[i][0],v=to[i][1];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
+    A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);
+  }
+  return solveLin(A,b).concat([1]);
+}
+function detect(d,w,h){
+  const lum=new Uint8Array(w*h);const hist=new Array(256).fill(0);
+  for(let i=0,j=0;i<w*h;i++,j+=4){const L=(0.299*d[j]+0.587*d[j+1]+0.114*d[j+2])|0;lum[i]=L;hist[L]++;}
+  const total=w*h;let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];
+  let sB=0,wB=0,best=-1,thr=128;
+  for(let t=0;t<256;t++){
+    wB+=hist[t];if(!wB)continue;const wF=total-wB;if(!wF)break;
+    sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF;const bt=wB*wF*(mB-mF)*(mB-mF);
+    if(bt>best){best=bt;thr=t;}
+  }
+  let tl=null,tr=null,br=null,bl=null,cnt=0,mS=1e9,xS=-1e9,mD=1e9,xD=-1e9;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(lum[y*w+x]<=thr)continue;cnt++;
+    const s=x+y,dd=x-y;
+    if(s<mS){mS=s;tl=[x,y];}if(s>xS){xS=s;br=[x,y];}
+    if(dd>xD){xD=dd;tr=[x,y];}if(dd<mD){mD=dd;bl=[x,y];}
+  }
+  const f=cnt/total;
+  if(!tl||f<0.15||f>0.95)return [[0.03,0.03],[0.97,0.03],[0.97,0.97],[0.03,0.97]];
+  return [tl,tr,br,bl].map(p=>[p[0]/w,p[1]/h]);
+}
+function scanify(o,w,h){
+  const n=w*h;const g=new Float32Array(n);
+  for(let i=0,j=0;i<n;i++,j+=4)g[i]=0.299*o[j]+0.587*o[j+1]+0.114*o[j+2];
+  const B=Math.max(12,Math.round(Math.min(w,h)/48));
+  const bw=Math.max(2,Math.ceil(w/B)),bh=Math.max(2,Math.ceil(h/B));
+  let bg=new Float32Array(bw*bh);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
+    let m=1;const y1=Math.min(h,(by+1)*B),x1=Math.min(w,(bx+1)*B);
+    for(let y=by*B;y<y1;y++)for(let x=bx*B;x<x1;x++){const v=g[y*w+x];if(v>m)m=v;}
+    bg[by*bw+bx]=m;
+  }
+  for(let pass=0;pass<2;pass++){
+    const nb=new Float32Array(bw*bh);
+    for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){
+      let s=0,c=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const yy=by+dy,xx=bx+dx;if(yy<0||xx<0||yy>=bh||xx>=bw)continue;s+=bg[yy*bw+xx];c++;
+      }
+      nb[by*bw+bx]=s/c;
+    }
+    bg=nb;
+  }
+  for(let y=0;y<h;y++){
+    const fy=Math.min(bh-1.0001,y/B),y0=Math.floor(fy),ty=fy-y0;
+    for(let x=0;x<w;x++){
+      const fx=Math.min(bw-1.0001,x/B),x0=Math.floor(fx),tx=fx-x0;
+      const b=(bg[y0*bw+x0]*(1-tx)+bg[y0*bw+x0+1]*tx)*(1-ty)+(bg[(y0+1)*bw+x0]*(1-tx)+bg[(y0+1)*bw+x0+1]*tx)*ty;
+      let v=(g[y*w+x]/Math.max(1,b)-0.45)/0.52;
+      v=v<0?0:(v>1?1:v);
+      const c=Math.round(v*255);const oi=(y*w+x)*4;
+      o[oi]=c;o[oi+1]=c;o[oi+2]=c;
+    }
+  }
+}
+function proc(d,w,h,corners,scan,maxSide){
+  const P=corners.map(c=>[c[0]*w,c[1]*h]);
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let ow=Math.max(10,Math.round(Math.max(dist(P[0],P[1]),dist(P[3],P[2]))));
+  let oh=Math.max(10,Math.round(Math.max(dist(P[0],P[3]),dist(P[1],P[2]))));
+  const k=Math.min(1,maxSide/Math.max(ow,oh));
+  ow=Math.max(10,Math.round(ow*k));oh=Math.max(10,Math.round(oh*k));
+  const H=homog([[0,0],[ow-1,0],[ow-1,oh-1],[0,oh-1]],P);
+  const out=new Uint8ClampedArray(ow*oh*4);
+  for(let v=0;v<oh;v++)for(let u=0;u<ow;u++){
+    const den=H[6]*u+H[7]*v+1;
+    const sx=clamp((H[0]*u+H[1]*v+H[2])/den,0,w-1);
+    const sy=clamp((H[3]*u+H[4]*v+H[5])/den,0,h-1);
+    const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1);
+    const tx=sx-x0,ty=sy-y0;
+    const i00=(y0*w+x0)*4,i10=(y0*w+x1)*4,i01=(y1*w+x0)*4,i11=(y1*w+x1)*4;
+    const oi=(v*ow+u)*4;
+    for(let c=0;c<3;c++)out[oi+c]=(d[i00+c]*(1-tx)+d[i10+c]*tx)*(1-ty)+(d[i01+c]*(1-tx)+d[i11+c]*tx)*ty;
+    out[oi+3]=255;
+  }
+  if(scan)scanify(out,ow,oh);
+  return {data:out,w:ow,h:oh};
+}
+self.onmessage=function(e){
+  const m=e.data;
+  if(m.type==='detect'){self.postMessage({id:m.id,corners:detect(m.data,m.w,m.h)});}
+  else if(m.type==='process'){const r=proc(m.data,m.w,m.h,m.corners,m.scan,m.maxSide);self.postMessage({id:m.id,data:r.data,w:r.w,h:r.h},[r.data.buffer]);}
+};
+`;
+let worker = null, wid = 0;
+const wpend = {};
+function W() {
+  if (!worker) {
+    worker = new Worker(URL.createObjectURL(new Blob([WSRC], { type: 'text/javascript' })));
+    worker.onmessage = e => { const p = wpend[e.data.id]; delete wpend[e.data.id]; if (p) p(e.data); };
+  }
+  return worker;
+}
+function callW(msg, transfer) {
+  return new Promise(res => { const id = ++wid; wpend[id] = res; W().postMessage(Object.assign({}, msg, { id }), transfer || []); });
+}
+
+/* ---------- obrada stranice ---------- */
+async function detectCorners(canvas) {
+  const k = Math.min(1, 240 / Math.max(canvas.width, canvas.height));
+  const w = Math.max(2, Math.round(canvas.width * k)), h = Math.max(2, Math.round(canvas.height * k));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(canvas, 0, 0, w, h);
+  const d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  const r = await callW({ type: 'detect', data: d, w, h }, [d.buffer]);
+  return r.corners;
+}
+
+async function renderPage(p) {
+  const bmp = await createImageBitmap(p.orig);
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d').drawImage(bmp, 0, 0);
+  if (bmp.close) bmp.close();
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  const r = await callW({ type: 'process', data: d, w: c.width, h: c.height, corners: p.corners, scan: scanOn(), maxSide: 2400 }, [d.buffer]);
+  const oc = document.createElement('canvas');
+  oc.width = r.w; oc.height = r.h;
+  oc.getContext('2d').putImageData(new ImageData(r.data, r.w, r.h), 0, 0);
+  p.proc = await canvasBlob(oc, 0.94);
+  p.w = r.w; p.h = r.h; p.text = null;
+}
+
+// report(frac, label) je za napredak; sve se radi redom iz reda čekanja
+async function addSource(canvas, name, report) {
+  report && report(0.1, 'Prepoznajem rub: ' + name);
+  const big = fitCanvas(canvas, 2600);
+  const orig = await canvasBlob(big, 0.92);
+  const corners = await detectCorners(big);
+  const p = { id: uid(), bookId: cur.id, order: pages.length, name, orig, corners, proc: null, w: 0, h: 0, text: null };
+  report && report(0.4, 'Ispravljam: ' + name);
+  await renderPage(p);
+  report && report(0.9, 'Spremam: ' + name);
+  await put('pages', p);
+  pages.push(p);
+  cur.count = pages.length; cur.updated = Date.now();
+  await put('books', cur);
+}
+
+/* ---------- red čekanja (sve ide redom, da ostane brzo i glatko) ---------- */
+let queue = Promise.resolve();
+function enqueue(fn) {
+  const run = queue.then(fn).catch(e => { progressHide(); toast(e && e.message ? e.message : 'Greška'); console.error(e); });
+  queue = run;
+  return run;
+}
+
+/* ---------- početni zaslon ---------- */
+async function showHome() {
+  cur = null; pages = [];
+  $('book').classList.remove('on');
+  $('home').classList.add('on');
+  const list = (await getAll('books')).sort((a, b) => b.updated - a.updated);
+  const box = $('books');
+  box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<p class="empty">Još nema knjiga. Napravi prvu.</p>'; return; }
+  list.forEach(b => {
+    const row = document.createElement('div');
+    row.className = 'book';
+    const t = document.createElement('div');
+    t.className = 't';
+    const name = document.createElement('b');
+    name.textContent = b.title || 'Bez naslova';
+    const meta = document.createElement('small');
+    meta.textContent = (b.count || 0) + ' stranica · ' + new Date(b.updated).toLocaleDateString('hr-HR');
+    t.append(name, meta);
+    const x = document.createElement('button');
+    x.className = 'ghost';
+    x.textContent = 'Otvori';
+    x.onclick = e => { e.stopPropagation(); openBook(b.id); };
+    row.append(t, x);
+    row.onclick = () => openBook(b.id);
+    box.append(row);
   });
 }
 
-/* ================= automatic page detection ================= */
-function defaultCorners() {
-  return [[0.03, 0.03], [0.97, 0.03], [0.97, 0.97], [0.03, 0.97]];
+async function newBook() {
+  cur = { id: uid(), title: '', author: '', size: 'a4', count: 0, created: Date.now(), updated: Date.now() };
+  await put('books', cur);
+  await openBook(cur.id);
 }
 
-// Paper is usually the brightest large region: Otsu threshold, then take the extreme bright pixels as corners
-function autoCorners(cv) {
-  const k = Math.min(1, 240 / Math.max(cv.width, cv.height));
-  const w = Math.max(2, Math.round(cv.width * k)), h = Math.max(2, Math.round(cv.height * k));
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  g.drawImage(cv, 0, 0, w, h);
-  const d = g.getImageData(0, 0, w, h).data;
-  const lum = new Uint8Array(w * h);
-  const hist = new Array(256).fill(0);
-  for (let i = 0, j = 0; i < w * h; i++, j += 4) {
-    const L = Math.round(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]);
-    lum[i] = L; hist[L]++;
-  }
-  const total = w * h;
-  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
-  let sumB = 0, wB = 0, best = -1, thr = 128;
-  for (let t = 0; t < 256; t++) {
-    wB += hist[t];
-    if (!wB) continue;
-    const wF = total - wB;
-    if (!wF) break;
-    sumB += t * hist[t];
-    const mB = sumB / wB, mF = (sum - sumB) / wF;
-    const between = wB * wF * (mB - mF) * (mB - mF);
-    if (between > best) { best = between; thr = t; }
-  }
-  let tl = null, tr = null, br = null, bl = null, cnt = 0;
-  let minS = 1e9, maxS = -1e9, minD = 1e9, maxD = -1e9;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (lum[y * w + x] <= thr) continue;
-    cnt++;
-    const s = x + y, dd = x - y;
-    if (s < minS) { minS = s; tl = [x, y]; }
-    if (s > maxS) { maxS = s; br = [x, y]; }
-    if (dd > maxD) { maxD = dd; tr = [x, y]; }
-    if (dd < minD) { minD = dd; bl = [x, y]; }
-  }
-  const frac = cnt / total;
-  if (!tl || frac < 0.15 || frac > 0.95) return defaultCorners();
-  return [tl, tr, br, bl].map(([x, y]) => [x / w, y / h]);
+async function openBook(id) {
+  const b = await getOne('books', id);
+  if (!b) { toast('Knjiga nije pronađena'); return showHome(); }
+  cur = b;
+  pages = await pagesOf(b.id);
+  $('title').value = b.title || '';
+  $('author').value = b.author || '';
+  $('size').value = b.size || 'a4';
+  $('bookTitle').textContent = b.title || 'Nova knjiga';
+  renderPages();
+  $('home').classList.remove('on');
+  $('book').classList.add('on');
+  window.scrollTo(0, 0);
 }
 
-/* ================= perspective correction ================= */
-function solve(A, b) {
-  const n = b.length;
-  const M = A.map((r, i) => [...r, b[i]]);
-  for (let c = 0; c < n; c++) {
-    let p = c;
-    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
-    [M[c], M[p]] = [M[p], M[c]];
-    const pv = M[c][c];
-    if (Math.abs(pv) < 1e-12) continue;
-    for (let r = 0; r < n; r++) {
-      if (r === c) continue;
-      const f = M[r][c] / pv;
-      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
-    }
-  }
-  return M.map((r, i) => (Math.abs(r[i]) < 1e-12 ? 0 : r[n] / r[i]));
+async function saveMeta() {
+  if (!cur) return;
+  cur.title = $('title').value;
+  cur.author = $('author').value;
+  cur.size = $('size').value;
+  cur.updated = Date.now();
+  $('bookTitle').textContent = cur.title || 'Nova knjiga';
+  await put('books', cur);
 }
+['title', 'author'].forEach(id => $(id).addEventListener('input', () => saveMeta()));
+$('size').addEventListener('change', () => saveMeta());
 
-// Homography that maps points `from` onto points `to` (4 pairs)
-function homography(from, to) {
-  const A = [], b = [];
-  for (let i = 0; i < 4; i++) {
-    const [x, y] = from[i], [u, v] = to[i];
-    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
-    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
-  }
-  return [...solve(A, b), 1];
-}
-
-function warp(src, corners) {
-  const W0 = src.width, H0 = src.height;
-  const P = corners.map(([x, y]) => [x * W0, y * H0]);
-  const [tl, tr, br, bl] = P;
-  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-  const outW = Math.max(10, Math.round(Math.max(dist(tl, tr), dist(bl, br))));
-  const outH = Math.max(10, Math.round(Math.max(dist(tl, bl), dist(tr, br))));
-  const H = homography([[0, 0], [outW - 1, 0], [outW - 1, outH - 1], [0, outH - 1]], P);
-  const sd = src.getContext('2d').getImageData(0, 0, W0, H0).data;
-  const out = document.createElement('canvas');
-  out.width = outW; out.height = outH;
-  const octx = out.getContext('2d');
-  const od = octx.createImageData(outW, outH);
-  for (let v = 0; v < outH; v++) for (let u = 0; u < outW; u++) {
-    const den = H[6] * u + H[7] * v + 1;
-    let sx = Math.round((H[0] * u + H[1] * v + H[2]) / den);
-    let sy = Math.round((H[3] * u + H[4] * v + H[5]) / den);
-    sx = Math.min(W0 - 1, Math.max(0, sx));
-    sy = Math.min(H0 - 1, Math.max(0, sy));
-    const si = (sy * W0 + sx) * 4, oi = (v * outW + u) * 4;
-    od.data[oi] = sd[si]; od.data[oi + 1] = sd[si + 1]; od.data[oi + 2] = sd[si + 2]; od.data[oi + 3] = 255;
-  }
-  octx.putImageData(od, 0, 0);
-  return out;
-}
-
-/* ================= scanner look ================= */
-// Divides by the local paper brightness: removes shadows and uneven light, gives grey paper and dark text
-function scanFilter(cv) {
-  const w = cv.width, h = cv.height;
-  const ctx = cv.getContext('2d');
-  const id = ctx.getImageData(0, 0, w, h);
-  const d = id.data;
-  const g = new Float32Array(w * h);
-  for (let i = 0, j = 0; i < w * h; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
-
-  const B = Math.max(8, Math.round(Math.min(w, h) / 40));
-  const bw = Math.max(2, Math.ceil(w / B)), bh = Math.max(2, Math.ceil(h / B));
-  const bg = new Float32Array(bw * bh);
-  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
-    let m = 1;
-    for (let y = by * B; y < Math.min(h, (by + 1) * B); y++)
-      for (let x = bx * B; x < Math.min(w, (bx + 1) * B); x++) {
-        const v = g[y * w + x]; if (v > m) m = v;
-      }
-    bg[by * bw + bx] = m;
-  }
-
-  const out = ctx.createImageData(w, h);
-  const od = out.data;
-  for (let y = 0; y < h; y++) {
-    const fy = Math.min(bh - 1.001, y / B), y0 = Math.floor(fy), ty = fy - y0;
-    for (let x = 0; x < w; x++) {
-      const fx = Math.min(bw - 1.001, x / B), x0 = Math.floor(fx), tx = fx - x0;
-      const b00 = bg[y0 * bw + x0], b10 = bg[y0 * bw + x0 + 1];
-      const b01 = bg[(y0 + 1) * bw + x0], b11 = bg[(y0 + 1) * bw + x0 + 1];
-      const b = (b00 * (1 - tx) + b10 * tx) * (1 - ty) + (b01 * (1 - tx) + b11 * tx) * ty;
-      const v = Math.min(1, (g[y * w + x] / b) * 1.05);
-      const c = Math.round(255 * Math.pow(v, 1.25));
-      const oi = (y * w + x) * 4;
-      od[oi] = od[oi + 1] = od[oi + 2] = c;
-      od[oi + 3] = 255;
-    }
-  }
-  ctx.putImageData(out, 0, 0);
-  return cv;
-}
-
-/* ================= pages ================= */
-async function processPage(p) {
-  const src = await decode(p.orig);
-  const cv = warp(src, p.corners);
-  if (scanMode()) scanFilter(cv);
-  p.data = cv.toDataURL('image/jpeg', 0.9);
-  p.w = cv.width;
-  p.h = cv.height;
-  p.text = null;   // OCR text belongs to the previous processing
-}
-
-async function addCanvas(cv, name) {
-  const o = canvasFrom(cv, 1800);
-  const p = {
-    orig: o.toDataURL('image/jpeg', 0.9),
-    corners: autoCorners(o),
-    name, data: null, w: 0, h: 0, text: null
-  };
-  await processPage(p);
-  pages.push(p);
-}
-
-async function addPdf(file) {
-  const buf = new Uint8Array(await file.arrayBuffer());
-  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-  for (let i = 1; i <= pdf.numPages; i++) {
-    say(`${file.name}: stranica ${i} / ${pdf.numPages}…`);
-    const page = await pdf.getPage(i);
-    const vp = page.getViewport({ scale: 2 });
-    const c = document.createElement('canvas');
-    c.width = Math.round(vp.width);
-    c.height = Math.round(vp.height);
-    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-    await addCanvas(c, `${file.name} – ${i}`);
-  }
-}
-
-/* ================= input: files ================= */
-$('fileIn').addEventListener('change', async e => {
-  const files = [...e.target.files];
-  e.target.value = '';
-  for (const f of files) {
-    try {
-      say(`Obrađujem: ${f.name}…`);
-      if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) await addPdf(f);
-      else if (f.type.startsWith('image/')) await addCanvas(await imageFileToCanvas(f), f.name);
-      else say(`Format nije podržan: ${f.name} (podržano: JPG, PNG, WEBP, GIF, PDF)`);
-    } catch (err) { say(err.message); }
-  }
-  render();
-  if (files.length) say(`Gotovo. Ukupno stranica: ${pages.length}`);
-});
-
-$('camIn').addEventListener('change', async e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
-  try {
-    say('Obrađujem fotografiju…');
-    await addCanvas(await imageFileToCanvas(f), 'Snimka ' + (pages.length + 1));
-    render();
-    say('Stranica dodana. Ukupno stranica: ' + pages.length);
-  } catch (err) { say(err.message); }
-});
-
-/* ================= input: camera ================= */
-async function openCam() {
-  if (stream) return;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } }, audio: false
-    });
-    $('video').srcObject = stream;
-    $('camBox').hidden = false;
-    say('Kamera je uključena. Poravnaj stranicu i pritisni "Snimi stranicu".');
-  } catch (err) {
-    say('Kamera nije dostupna. Provjeri dozvolu ili koristi "Kamera telefona" (radi i bez HTTPS-a).');
-  }
-}
-
-function closeCam() {
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null;
-  $('video').srcObject = null;
-  $('camBox').hidden = true;
-}
-
-$('btnCam').onclick = openCam;
-$('btnCamOff').onclick = closeCam;
-
-$('btnShot').onclick = async () => {
-  const v = $('video');
-  if (!v.videoWidth) { say('Kamera još nije spremna.'); return; }
-  const c = document.createElement('canvas');
-  c.width = v.videoWidth;
-  c.height = v.videoHeight;
-  c.getContext('2d').drawImage(v, 0, 0);
-  say('Obrađujem stranicu…');
-  await addCanvas(c, 'Snimka ' + (pages.length + 1));
-  render();
-  say('Stranica snimljena. Ukupno stranica: ' + pages.length);
+$('btnNew').onclick = () => enqueue(newBook);
+$('btnBack').onclick = () => enqueue(showHome);
+$('btnDelBook').onclick = () => {
+  if (!cur || !confirm('Obrisati ovu knjigu i sve njezine stranice?')) return;
+  enqueue(async () => {
+    for (const p of await pagesOf(cur.id)) await del('pages', p.id);
+    await del('books', cur.id);
+    toast('Knjiga obrisana');
+    await showHome();
+  });
 };
 
-/* ================= page list ================= */
-function makeBtn(label, fn, disabled) {
-  const b = document.createElement('button');
-  b.textContent = label;
-  b.onclick = fn;
-  b.disabled = !!disabled;
-  return b;
-}
-
-function move(i, d) {
-  const j = i + d;
-  if (j < 0 || j >= pages.length) return;
-  [pages[i], pages[j]] = [pages[j], pages[i]];
-  render();
-}
-
-function removePage(i) {
-  pages.splice(i, 1);
-  render();
-}
-
-function render() {
+/* ---------- prikaz stranica ---------- */
+let objUrls = [];
+function renderPages() {
+  objUrls.forEach(u => URL.revokeObjectURL(u));
+  objUrls = [];
   const box = $('pages');
   box.innerHTML = '';
   pages.forEach((p, i) => {
     const card = document.createElement('div');
     card.className = 'pg';
     const img = document.createElement('img');
-    img.src = p.data;
+    const u = URL.createObjectURL(p.proc);
+    objUrls.push(u);
+    img.src = u;
     img.alt = '';
     const num = document.createElement('div');
     num.className = 'num';
-    num.textContent = (i + 1) + '. ' + (p.name || '');
-    card.append(img, num);
-    if (p.text) {
-      const t = document.createElement('div');
-      t.className = 'tx';
-      t.textContent = 'tekst prepoznat ✓';
-      card.append(t);
-    }
+    num.textContent = (i + 1) + '. ' + (p.name || '') + (p.text ? '  ✓ tekst' : '');
     const ops = document.createElement('div');
     ops.className = 'ops';
+    const mk = (label, fn, dis) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; b.disabled = !!dis; return b; };
     ops.append(
-      makeBtn('↑', () => move(i, -1), i === 0),
-      makeBtn('↓', () => move(i, 1), i === pages.length - 1),
-      makeBtn('✎', () => openEditor(i)),
-      makeBtn('✕', () => removePage(i))
+      mk('↑', () => enqueue(() => movePage(i, -1)), i === 0),
+      mk('↓', () => enqueue(() => movePage(i, 1)), i === pages.length - 1),
+      mk('✎', () => openEditor(i)),
+      mk('✕', () => enqueue(() => removePage(i)))
     );
-    card.append(ops);
+    card.append(img, num, ops);
     box.append(card);
   });
-  $('count').textContent = pages.length
-    ? `Stranica u knjizi: ${pages.length}`
-    : 'Nema stranica. Snimi kamerom ili dodaj datoteke.';
-  $('count').className = pages.length ? '' : 'empty';
+  $('count').textContent = pages.length ? '' : 'Nema stranica. Dodaj kamerom ili datotekama.';
+  $('count').style.display = pages.length ? 'none' : '';
 }
 
-/* ================= corner editor ================= */
+async function movePage(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= pages.length) return;
+  [pages[i], pages[j]] = [pages[j], pages[i]];
+  pages.forEach((p, k) => p.order = k);
+  await Promise.all(pages.map(p => put('pages', p)));
+  renderPages();
+}
+
+async function removePage(i) {
+  const p = pages[i];
+  await del('pages', p.id);
+  pages.splice(i, 1);
+  pages.forEach((q, k) => q.order = k);
+  await Promise.all(pages.map(q => put('pages', q)));
+  cur.count = pages.length; cur.updated = Date.now();
+  await put('books', cur);
+  renderPages();
+}
+
+/* ---------- kamera s pretpregledom ---------- */
+let camStream = null, shots = 0;
+async function ensureCamPermission() {
+  if (isNative() && plug('Camera')) {
+    const r = await plug('Camera').requestPermissions({ permissions: ['camera'] });
+    const ok = r && (r.camera === 'granted' || r.camera === 'limited');
+    if (!ok) { toast('Dozvoli pristup kameri u postavkama mobitela'); return false; }
+  }
+  return true;
+}
+async function openCam() {
+  if (!(await ensureCamPermission())) return;
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } },
+      audio: false
+    });
+  } catch (e) {
+    toast('Kamera nije dostupna (' + (e.name || 'greška') + ')');
+    return;
+  }
+  $('video').srcObject = camStream;
+  shots = 0;
+  $('counter').textContent = '';
+  $('camView').classList.add('on');
+}
+function closeCam() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null;
+  $('video').srcObject = null;
+  $('camView').classList.remove('on');
+  renderPages();
+}
+$('btnCam').onclick = openCam;
+$('btnCamClose').onclick = closeCam;
+$('shutter').onclick = () => {
+  const v = $('video');
+  if (!v.videoWidth) return;
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  shots++;
+  const n = shots;
+  $('counter').textContent = n + ' snimljeno';
+  enqueue(async () => {
+    await addSource(c, 'Snimka ' + (pages.length + 1), (f, l) => progress(l, f));
+    progressHide();
+    if ($('camView').classList.contains('on')) $('counter').textContent = n + ' snimljeno';
+    renderPages();
+  });
+};
+
+/* ---------- datoteke: slike i PDF ---------- */
+async function importPdf(f) {
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  for (let i = 1; i <= pdf.numPages; i++) {
+    progress(f.name + ': stranica ' + i + ' / ' + pdf.numPages, (i - 1) / pdf.numPages);
+    const pg = await pdf.getPage(i);
+    const v1 = pg.getViewport({ scale: 1 });
+    const vp = pg.getViewport({ scale: 2600 / Math.max(v1.width, v1.height) });
+    const c = document.createElement('canvas');
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    await addSource(c, f.name + ' – ' + i);
+  }
+  progressDone('PDF uvezen');
+}
+$('btnFile').onclick = () => $('fileIn').click();
+$('fileIn').addEventListener('change', e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  files.forEach(f => enqueue(async () => {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      await importPdf(f);
+    } else if (f.type.startsWith('image/')) {
+      progress('Učitavam: ' + f.name, 0.05);
+      const bmp = await createImageBitmap(f);
+      await addSource(fitCanvas(bmp, 100000), f.name, (fr, l) => progress(l, fr));
+      progressDone('Dodano');
+    } else {
+      toast('Format nije podržan: ' + f.name);
+    }
+    renderPages();
+  }));
+});
+
+/* ---------- uređivač kutova ---------- */
+let edIdx = -1, ec = null, dragI = -1, edUrl = null;
 function drawHandles() {
   document.querySelectorAll('.pt').forEach(el => {
-    const [x, y] = ecorners[+el.dataset.i];
-    el.style.left = (x * 100) + '%';
-    el.style.top = (y * 100) + '%';
+    const c = ec[+el.dataset.i];
+    el.style.left = (c[0] * 100) + '%';
+    el.style.top = (c[1] * 100) + '%';
   });
-  $('poly').firstElementChild.setAttribute('points', ecorners.map(c => c.join(',')).join(' '));
+  $('poly').firstElementChild.setAttribute('points', ec.map(c => c.join(',')).join(' '));
 }
-
 function openEditor(i) {
-  editing = i;
-  ecorners = pages[i].corners.map(c => c.slice());
-  $('eimg').src = pages[i].orig;
-  $('editor').hidden = false;
+  edIdx = i;
+  ec = pages[i].corners.map(c => c.slice());
+  if (edUrl) URL.revokeObjectURL(edUrl);
+  edUrl = URL.createObjectURL(pages[i].orig);
+  $('eimg').src = edUrl;
+  $('editor').classList.add('on');
   drawHandles();
 }
-
-function closeEditor() {
-  $('editor').hidden = true;
-  editing = -1;
-}
-
 document.querySelectorAll('.pt').forEach(el => {
   el.addEventListener('pointerdown', e => { dragI = +el.dataset.i; e.preventDefault(); });
 });
 window.addEventListener('pointermove', e => {
-  if (dragI < 0 || !ecorners) return;
+  if (dragI < 0 || !ec) return;
   const r = $('stage').getBoundingClientRect();
-  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-  const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-  ecorners[dragI] = [x, y];
+  ec[dragI] = [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
   drawHandles();
 });
 window.addEventListener('pointerup', () => { dragI = -1; });
-
-$('eCancel').onclick = closeEditor;
+$('eCancel').onclick = () => $('editor').classList.remove('on');
 $('eAuto').onclick = async () => {
-  const cv = await decode($('eimg').src);
-  ecorners = autoCorners(cv);
+  const bmp = await createImageBitmap(pages[edIdx].orig);
+  ec = await detectCorners(fitCanvas(bmp, 1000));
   drawHandles();
 };
-$('eOk').onclick = async () => {
-  if (editing < 0) return;
-  const p = pages[editing];
-  p.corners = ecorners.map(c => c.slice());
-  closeEditor();
-  say('Obrađujem stranicu…');
-  await processPage(p);
-  render();
-  say('Stranica je ispravljena.');
+$('eOk').onclick = () => {
+  const idx = edIdx, corners = ec.map(c => c.slice());
+  $('editor').classList.remove('on');
+  enqueue(async () => {
+    const p = pages[idx];
+    if (!p) return;
+    p.corners = corners;
+    await renderPage(p);
+    await put('pages', p);
+    renderPages();
+    progressDone('Stranica ispravljena');
+  });
 };
 
-/* ================= scanner look switch ================= */
-$('scan').onchange = async () => {
-  say('Primjenjujem izgled skenera…');
-  for (const p of pages) await processPage(p);
-  render();
-  say('Gotovo.');
-};
-
-/* ================= OCR ================= */
-async function getOcr() {
-  if (!ocrWorker) {
-    if (!window.Tesseract) throw new Error('OCR biblioteka se nije učitala (provjeri internet).');
-    ocrWorker = await Tesseract.createWorker('hrv+eng');
+/* ---------- izgled skenera: promjena primjenjuje na sve stranice ---------- */
+$('scan').onchange = () => enqueue(async () => {
+  for (let i = 0; i < pages.length; i++) {
+    progress('Primjena izgleda skenera', i / pages.length);
+    await renderPage(pages[i]);
+    await put('pages', pages[i]);
   }
-  return ocrWorker;
-}
+  renderPages();
+  progressDone('Gotovo');
+});
 
-$('btnOcr').onclick = async () => {
-  if (!pages.length) { say('Nema stranica.'); return; }
-  try {
-    const w = await getOcr();
-    for (let i = 0; i < pages.length; i++) {
-      say(`OCR: stranica ${i + 1} / ${pages.length}…`);
-      const r = await w.recognize(pages[i].data);
-      pages[i].text = r.data.text.trim();
-    }
-    $('wordMode').value = 'text';
-    say('Tekst je prepoznat. Word će sada imati uredivi tekst.');
-  } catch (e) { say(e.message); }
-  render();
-};
-
-/* ================= export: PDF ================= */
-function titlePage(fmt, title, author) {
-  const [mmW, mmH] = fmt === 'a4' ? [210, 297] : [215.9, 279.4];
-  const k = 8;
-  const c = document.createElement('canvas');
-  c.width = mmW * k;
-  c.height = mmH * k;
-  const g = c.getContext('2d');
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#2b2622';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = `bold ${12 * k}px Georgia, serif`;
-  g.fillText(title, c.width / 2, c.height / 2 - 8 * k, c.width - 30 * k);
-  if (author) {
-    g.font = `${6 * k}px Georgia, serif`;
-    g.fillText(author, c.width / 2, c.height / 2 + 10 * k, c.width - 30 * k);
+/* ---------- OCR s postotkom ---------- */
+$('btnOcr').onclick = () => enqueue(async () => {
+  if (!pages.length) { toast('Nema stranica'); return; }
+  if (!window.Tesseract) { toast('OCR nije učitan (provjeri internet)'); return; }
+  let idx = 0;
+  const n = pages.length;
+  progress('Učitavam jezik (hrv + eng)', 0);
+  const w = await Tesseract.createWorker('hrv+eng', 1, {
+    logger: m => { if (m.status === 'recognizing text') progress('Prepoznajem stranicu ' + (idx + 1) + ' / ' + n, (idx + (m.progress || 0)) / n); }
+  });
+  for (idx = 0; idx < n; idx++) {
+    const r = await w.recognize(pages[idx].proc);
+    pages[idx].text = r.data.text.trim();
+    await put('pages', pages[idx]);
   }
-  return { data: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height };
-}
+  await w.terminate();
+  $('wordMode').value = 'text';
+  renderPages();
+  progressDone('Tekst je prepoznat');
+});
 
-function bookPages() {
-  const title = $('title').value.trim();
-  if (!title) return pages;
-  return [titlePage($('size').value, title, $('author').value.trim()), ...pages];
-}
-
+/* ---------- izvoz ---------- */
 function fileBase() {
   return ($('title').value.trim() || 'BookNik-knjiga').replace(/[\\/:*?"<>|]+/g, '_');
 }
-
-$('btnPdf').onclick = () => {
-  if (!pages.length) { say('Nema stranica za izvoz.'); return; }
-  if (!window.jspdf) { say('PDF biblioteka se nije učitala (provjeri internet).'); return; }
-  const fmt = $('size').value;
-  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: fmt, orientation: 'portrait' });
-  const W = doc.internal.pageSize.getWidth();
-  const H = doc.internal.pageSize.getHeight();
-  const m = 8;
-  bookPages().forEach((p, i) => {
-    if (i > 0) doc.addPage(fmt, 'portrait');
-    const r = Math.min((W - 2 * m) / p.w, (H - 2 * m) / p.h);
-    const w = p.w * r, h = p.h * r;
-    doc.addImage(p.data, 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
-  });
-  doc.save(fileBase() + '.pdf');
-  say('PDF je izvezen.');
-};
-
-/* ================= export: Word ================= */
-function textBlocks(t) {
-  return t.split(/\n\s*\n/).map(par => {
-    const line = par
-      .replace(/(\p{L})-\s*\n\s*(\p{L})/gu, '$1$2')
-      .replace(/\s*\n\s*/g, ' ')
-      .trim();
-    if (!line) return '';
-    if (line.length < 50 && line === line.toLocaleUpperCase('hr') && /\p{L}/u.test(line)) return `<h2>${esc(line)}</h2>`;
-    return `<p class="body">${esc(line)}</p>`;
-  }).join('');
-}
-
-function imgPara(p, maxW, maxH, brk) {
-  const ratio = p.w / p.h;
-  let w = maxW, h = maxW / ratio;
-  if (h > maxH) { h = maxH; w = maxH * ratio; }
-  return `<p class="img" style="${brk ? 'page-break-before:always;' : ''}"><img src="${p.data}" style="width:${w.toFixed(2)}cm;height:${h.toFixed(2)}cm"></p>`;
-}
-
-$('btnWord').onclick = () => {
-  if (!pages.length) { say('Nema stranica za izvoz.'); return; }
-  const textMode = $('wordMode').value === 'text';
-  if (textMode && !pages.some(p => p.text)) { say('Prvo pokreni OCR, pa izvezi Word s tekstom.'); return; }
-  const isA4 = $('size').value === 'a4';
-  const pageSize = isA4 ? '21cm 29.7cm' : '21.59cm 27.94cm';
-  const maxW = isA4 ? 19 : 19.59, maxH = isA4 ? 27.7 : 25.94;
-  const title = $('title').value.trim(), author = $('author').value.trim();
-  let body = '';
-
-  if (!textMode) {
-    body = bookPages().map((p, i) => imgPara(p, maxW, maxH, i > 0)).join('');
-  } else {
-    if (title) {
-      body += `<p class="ttl">${esc(title)}</p>` + (author ? `<p class="aut">${esc(author)}</p>` : '') + '<p class="brk"></p>';
-    }
-    pages.forEach(p => {
-      body += p.text ? textBlocks(p.text) : imgPara(p, maxW, maxH, true);
-    });
+function titleBlob(fmt, title, author) {
+  const W = fmt === 'a4' ? 2480 : 2550, H = fmt === 'a4' ? 3508 : 3300;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#24201c';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const fs = Math.round(W / 14);
+  g.font = 'bold ' + fs + 'px Georgia, "Times New Roman", serif';
+  g.fillText(title, W / 2, H / 2 - fs * 0.4, W - 200);
+  if (author) {
+    g.font = Math.round(fs * 0.45) + 'px Georgia, "Times New Roman", serif';
+    g.fillText(author, W / 2, H / 2 + fs * 0.9, W - 200);
   }
-
-  const margin = textMode ? '2.5cm' : '1cm';
-  const t = esc(fileBase());
-  const html =
-    '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
-    'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-    `<head><meta charset="utf-8"><title>${t}</title><style>` +
-    `@page{size:${pageSize};margin:${margin}}` +
-    `body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;color:#000;margin:0}` +
-    `p.body{text-align:justify;text-indent:1.25cm;margin:0 0 6pt}` +
-    `h2{font-family:'Times New Roman',serif;font-size:14pt;margin:14pt 0 6pt}` +
-    `p.ttl{text-align:center;font-size:26pt;font-weight:bold;margin-top:6cm}` +
-    `p.aut{text-align:center;font-size:14pt}` +
-    `p.brk{page-break-after:always;margin:0}` +
-    `p.img{margin:0;text-align:center}` +
-    `</style></head><body>${body}</body></html>`;
-
-  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  return canvasBlob(c, 0.95).then(blob => ({ blob, w: W, h: H }));
+}
+async function exportItems(includeTitle) {
+  const items = [];
+  const t = $('title').value.trim();
+  if (includeTitle && t) items.push(await titleBlob($('size').value, t, $('author').value.trim()));
+  pages.forEach(p => items.push({ blob: p.proc, w: p.w, h: p.h }));
+  return items;
+}
+async function saveFile(blob, name, mime) {
+  if (isNative() && plug('Filesystem') && plug('Share')) {
+    const b64 = await blobToBase64(blob);
+    const r = await plug('Filesystem').writeFile({ path: name, data: b64, directory: 'CACHE', recursive: true });
+    try {
+      await plug('Share').share({ title: name, files: [r.uri], dialogTitle: 'Spremi ili podijeli' });
+    } catch (e) { /* korisnik je zatvorio izbornik */ }
+    return;
+  }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = fileBase() + '.doc';
+  a.href = URL.createObjectURL(new Blob([blob], { type: mime }));
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  say('Word datoteka je izvezena.');
-};
-
-/* ================= clear ================= */
-$('btnClear').onclick = () => {
-  if (confirm('Obrisati sve stranice?')) { pages = []; render(); say('Obrisano.'); }
-};
-
-/* ================= update check ================= */
-// Web version updates on its own when the page is reloaded; this only tells the user a newer version exists
-async function checkUpdate() {
-  try {
-    const r = await fetch('version.json?' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return;
-    const j = await r.json();
-    if (j.version && j.version !== APP_VERSION) say(`Dostupna je nova verzija ${j.version}. Osvježi aplikaciju.`);
-  } catch (e) { /* offline or no version file: ignore */ }
 }
 
-render();
-say(`BookNik v${APP_VERSION}. Snimi kamerom ili dodaj JPG, PNG, PDF.`);
-checkUpdate();
+$('btnPdf').onclick = () => enqueue(async () => {
+  if (!pages.length) { toast('Nema stranica za izvoz'); return; }
+  if (!window.jspdf) { toast('PDF biblioteka se nije učitala'); return; }
+  const fmt = $('size').value;
+  const items = await exportItems(true);
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: fmt, orientation: 'portrait' });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), m = 6;
+  for (let i = 0; i < items.length; i++) {
+    progress('Izvoz PDF: stranica ' + (i + 1) + ' / ' + items.length, i / items.length);
+    if (i > 0) doc.addPage(fmt, 'portrait');
+    const it = items[i];
+    const r = Math.min((W - 2 * m) / it.w, (H - 2 * m) / it.h);
+    const w = it.w * r, h = it.h * r;
+    doc.addImage(await blobToDataURL(it.blob), 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
+  }
+  await saveFile(doc.output('blob'), fileBase() + '.pdf', 'application/pdf');
+  progressDone('PDF gotov');
+});
+
+function textBlocks(t) {
+  return t.split(/\n\s*\n/).map(par => {
+    const line = par.replace(/(\p{L})-\s*\n\s*(\p{L})/gu, '$1$2').replace(/\s*\n\s*/g, ' ').trim();
+    if (!line) return '';
+    if (line.length < 50 && line === line.toLocaleUpperCase('hr') && /\p{L}/u.test(line)) return '<h2>' + esc(line) + '</h2>';
+    return '<p class="body">' + esc(line) + '</p>';
+  }).join('');
+}
+
+$('btnWord').onclick = () => enqueue(async () => {
+  if (!pages.length) { toast('Nema stranica za izvoz'); return; }
+  const textMode = $('wordMode').value === 'text';
+  if (textMode && !pages.some(p => p.text)) { toast('Prvo prepoznaj tekst (OCR)'); return; }
+  const isA4 = $('size').value === 'a4';
+  const maxW = isA4 ? 19 : 19.59, maxH = isA4 ? 27.7 : 25.94;
+  const title = $('title').value.trim(), author = $('author').value.trim();
+  const items = textMode ? pages.map(p => ({ blob: p.proc, w: p.w, h: p.h, text: p.text })) : await exportItems(true);
+  let body = '';
+  if (textMode && title) {
+    body += '<p class="ttl">' + esc(title) + '</p>' + (author ? '<p class="aut">' + esc(author) + '</p>' : '') + '<p class="brk"></p>';
+  }
+  for (let i = 0; i < items.length; i++) {
+    progress('Izvoz Word: ' + (i + 1) + ' / ' + items.length, i / items.length);
+    const it = items[i];
+    if (textMode && it.text) { body += textBlocks(it.text); continue; }
+    const ratio = it.w / it.h;
+    let w = maxW, h = maxW / ratio;
+    if (h > maxH) { h = maxH; w = maxH * ratio; }
+    const brk = i > 0 || (textMode && title) ? 'page-break-before:always;' : '';
+    body += '<p class="img" style="' + brk + '"><img src="' + await blobToDataURL(it.blob) + '" style="width:' + w.toFixed(2) + 'cm;height:' + h.toFixed(2) + 'cm"></p>';
+  }
+  const margin = textMode ? '2.5cm' : '1cm';
+  const html =
+    '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+    '<head><meta charset="utf-8"><title>' + esc(fileBase()) + '</title><style>' +
+    '@page{size:' + (isA4 ? '21cm 29.7cm' : '21.59cm 27.94cm') + ';margin:' + margin + '}' +
+    "body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;color:#000;margin:0}" +
+    'p.body{text-align:justify;text-indent:1.25cm;margin:0 0 6pt}' +
+    "h2{font-family:'Times New Roman',serif;font-size:14pt;margin:14pt 0 6pt}" +
+    'p.ttl{text-align:center;font-size:26pt;font-weight:bold;margin-top:6cm}' +
+    'p.aut{text-align:center;font-size:14pt}' +
+    'p.brk{page-break-after:always;margin:0}' +
+    'p.img{margin:0;text-align:center}' +
+    '</style></head><body>' + body + '</body></html>';
+  await saveFile(new Blob(['\ufeff', html]), fileBase() + '.doc', 'application/msword');
+  progressDone('Word gotov');
+});
+
+/* ---------- pokretanje ---------- */
+(async () => {
+  await openDb();
+  await showHome();
+  if (!window.indexedDB) toast('Spremanje nije dostupno u ovom pregledniku');
+})();
 </script>
 </body>
 </html>
