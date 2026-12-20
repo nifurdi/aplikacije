@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BookNik v1.3</title>
+<title>BookNik v1.4</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -67,7 +67,7 @@
 <body>
 
 <section id="home" class="screen on">
-  <header><h1>BookNik</h1><span class="ver">v1.3</span></header>
+  <header><h1>BookNik</h1><span class="ver">v1.4</span></header>
   <main>
     <div class="row" style="margin-bottom:12px"><button id="btnNew">+ Nova knjiga</button></div>
     <div id="books"></div>
@@ -78,7 +78,7 @@
   <header>
     <button class="light" id="btnBack">←</button>
     <h1 id="bookTitle">Knjiga</h1>
-    <span class="ver">v1.3</span>
+    <span class="ver">v1.4</span>
   </header>
   <main>
     <div class="card">
@@ -98,12 +98,17 @@
       <div id="pages"></div>
       <p id="count" class="empty"></p>
     </div>
+    <div class="card" id="textCard" style="display:none">
+      <p style="margin:0 0 6px;font-weight:600">Prepoznati tekst (ispravi ako treba)</p>
+      <div id="textBox"></div>
+    </div>
     <div class="row" style="margin-bottom:12px">
       <button class="ghost" id="btnOcr">🔤 Prepoznaj tekst</button>
       <select id="wordMode"><option value="images">Word: slike stranica</option><option value="text">Word: uređivi tekst</option></select>
     </div>
     <div class="row">
-      <button id="btnPdf">⬇ PDF</button>
+      <button id="btnPdf">⬇ PDF (slike)</button>
+      <button id="btnPdfText">⬇ PDF (tekst)</button>
       <button id="btnWord">⬇ Word</button>
       <button class="ghost" id="btnDelBook">Obriši knjigu</button>
     </div>
@@ -141,7 +146,7 @@
 <div id="toast"></div>
 
 <script>
-const VER = '1.3';
+const VER = '1.4';
 let cur = null, pages = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -490,6 +495,7 @@ function renderPages() {
   });
   $('count').textContent = pages.length ? '' : 'Nema stranica. Dodaj kamerom ili datotekama.';
   $('count').style.display = pages.length ? 'none' : '';
+  renderTextBox();
 }
 
 async function movePage(i, d) {
@@ -791,6 +797,124 @@ $('btnWord').onclick = () => enqueue(async () => {
     '</style></head><body>' + body + '</body></html>';
   await saveFile(new Blob(['\ufeff', html]), fileBase() + '.doc', 'application/msword');
   progressDone('Word gotov');
+});
+
+/* ---------- tekst: pregled, ispravak i ponovni slog ---------- */
+function renderTextBox() {
+  const card = $('textCard'), box = $('textBox');
+  if (!pages.length || !pages.some(p => p.text)) { card.style.display = 'none'; box.innerHTML = ''; return; }
+  card.style.display = '';
+  box.innerHTML = '';
+  pages.forEach((p, i) => {
+    const lab = document.createElement('div');
+    lab.className = 'num';
+    lab.style.margin = '10px 0 4px';
+    lab.textContent = 'Stranica ' + (i + 1) + (p.text ? '' : ' (nije prepoznato)');
+    const ta = document.createElement('textarea');
+    ta.value = p.text || '';
+    ta.rows = Math.max(4, Math.min(14, (p.text || '').split('\n').length + 1));
+    ta.style.cssText = 'width:100%;font-family:"Times New Roman",Times,serif;font-size:16px;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box;background:#fff;color:var(--ink)';
+    ta.onchange = () => enqueue(async () => {
+      p.text = ta.value.trim() || null;
+      await put('pages', p);
+      renderPages();
+    });
+    box.append(lab, ta);
+  });
+}
+
+// Odlomci iz OCR teksta: prazan red dijeli odlomke, spojeni redovi i razdvojene riječi se čiste
+function paraList(text) {
+  return text.split(/\n\s*\n/).map(par => {
+    const t = par.replace(/(\p{L})-\s*\n\s*(\p{L})/gu, '$1$2').replace(/\s*\n\s*/g, ' ').trim();
+    if (!t) return null;
+    const h = t.length < 50 && t === t.toLocaleUpperCase('hr') && /\p{L}/u.test(t);
+    return { t, h };
+  }).filter(Boolean);
+}
+
+// Slaže odlomke na bijele stranice (300 dpi), s uvlakom, poravnanjem i naslovima
+function layoutTextPages(paras, fmt) {
+  const W = fmt === 'a4' ? 2480 : 2550, H = fmt === 'a4' ? 3508 : 3300;
+  const M = Math.round(W * 0.11), TW = W - 2 * M, BOT = H - M;
+  const FS = Math.round(W / 49.6), LH = Math.round(FS * 1.5);
+  const FONT = '"Times New Roman",Times,"Noto Serif",Georgia,serif';
+  const out = [];
+  let c, g, y;
+  const newPage = () => {
+    c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#111';
+    g.textBaseline = 'alphabetic';
+    y = M + FS;
+    out.push(c);
+  };
+  newPage();
+  for (const para of paras) {
+    const fs = para.h ? Math.round(FS * 1.25) : FS;
+    const font = (para.h ? 'bold ' : '') + fs + 'px ' + FONT;
+    g.font = font;
+    const ind = para.h ? 0 : Math.round(FS * 2.4);
+    const sp = g.measureText(' ').width;
+    const wl = w => g.measureText(w).width;
+    const lines = [];
+    let cur = [], curW = 0;
+    for (const w of para.t.split(/\s+/)) {
+      const avail = TW - (lines.length === 0 ? ind : 0);
+      const need = cur.length ? curW + sp + wl(w) : wl(w);
+      if (need > avail && cur.length) { lines.push({ ws: cur, last: false }); cur = [w]; curW = wl(w); }
+      else { cur.push(w); curW = need; }
+    }
+    if (cur.length) lines.push({ ws: cur, last: true });
+    lines.forEach((ln, li) => {
+      if (y > BOT) { newPage(); g.font = font; g.fillStyle = '#111'; }
+      const ix = li === 0 ? ind : 0;
+      const avail = TW - ix;
+      const natural = ln.ws.reduce((s, w) => s + wl(w), 0);
+      const gap = (!ln.last && !para.h && ln.ws.length > 1) ? Math.max(sp, (avail - natural) / (ln.ws.length - 1)) : sp;
+      let x = M + ix;
+      ln.ws.forEach(w => { g.fillText(w, x, y); x += wl(w) + gap; });
+      y += para.h ? Math.round(LH * 1.2) : LH;
+    });
+    y += para.h ? Math.round(FS * 0.6) : Math.round(FS * 0.35);
+  }
+  return out;
+}
+
+$('btnPdfText').onclick = () => enqueue(async () => {
+  if (!pages.length) { toast('Nema stranica'); return; }
+  if (!window.jspdf) { toast('PDF biblioteka se nije učitala'); return; }
+  const fmt = $('size').value;
+  const items = [];
+  const t = $('title').value.trim();
+  if (t) items.push(await titleBlob(fmt, t, $('author').value.trim()));
+  let run = [];
+  const flush = async () => {
+    if (!run.length) return;
+    const paras = run.reduce((a, p) => a.concat(paraList(p.text)), []);
+    for (const cv of layoutTextPages(paras, fmt)) items.push({ blob: await canvasBlob(cv, 0.92), w: cv.width, h: cv.height });
+    run = [];
+  };
+  for (const p of pages) {
+    if (p.text) run.push(p);
+    else { await flush(); items.push({ blob: p.proc, w: p.w, h: p.h }); }
+  }
+  await flush();
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: fmt, orientation: 'portrait' });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), m = 0;
+  for (let i = 0; i < items.length; i++) {
+    progress('Izvoz PDF: stranica ' + (i + 1) + ' / ' + items.length, i / items.length);
+    if (i > 0) doc.addPage(fmt, 'portrait');
+    const it = items[i];
+    const r = Math.min((W - 2 * m) / it.w, (H - 2 * m) / it.h);
+    const w = it.w * r, h = it.h * r;
+    doc.addImage(await blobToDataURL(it.blob), 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
+  }
+  await saveFile(doc.output('blob'), fileBase() + '-tekst.pdf', 'application/pdf');
+  progressDone('PDF s tekstom gotov');
 });
 
 /* ---------- pokretanje ---------- */
