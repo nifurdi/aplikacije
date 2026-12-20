@@ -1,0 +1,35 @@
+name: Izrada .exe (Printer Hub)
+
+# radi kad se promijeni Printer Hub ili se ručno pokrene; .exe ide na stranicu Releases
+on:
+  push:
+    branches: [main]
+    paths: ['apps/printer-hub/**', '.github/workflows/build-exe.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Izgradi .exe
+        shell: bash
+        working-directory: apps/printer-hub
+        run: |
+          pip install -r requirements.txt pyinstaller
+          pyinstaller --noconsole --onefile --name PrinterHub-1.0.0 printer_hub.py
+      - name: Objavi na Releases
+        shell: bash
+        working-directory: apps/printer-hub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=printer-hub-v1.0.0
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Printer Hub 1.0.0" --notes "Printer Hub 1.0.0 za Windows. Preuzmi PrinterHub-1.0.0.exe."
+          gh release upload "$TAG" dist/PrinterHub-1.0.0.exe --clobber
