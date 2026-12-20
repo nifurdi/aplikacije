@@ -1,6 +1,6 @@
 name: Izrada .exe (Printer Hub)
 
-# radi kad se promijeni Printer Hub ili se ručno pokrene; .exe ide na stranicu Releases
+# radi kad se promijeni Printer Hub ili se ručno pokrene; verzija se čita iz app.json
 on:
   push:
     branches: [main]
@@ -22,14 +22,16 @@ jobs:
         shell: bash
         working-directory: apps/printer-hub
         run: |
+          VER=$(python -c "import json;print(json.load(open('app.json'))['verzija'])")
           pip install -r requirements.txt pyinstaller
-          pyinstaller --noconsole --onefile --name PrinterHub-1.0.0 printer_hub.py
+          pyinstaller --noconsole --onefile --name "PrinterHub-$VER" printer_hub.py
       - name: Objavi na Releases
         shell: bash
         working-directory: apps/printer-hub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG=printer-hub-v1.0.0
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Printer Hub 1.0.0" --notes "Printer Hub 1.0.0 za Windows. Preuzmi PrinterHub-1.0.0.exe."
-          gh release upload "$TAG" dist/PrinterHub-1.0.0.exe --clobber
+          VER=$(python -c "import json;print(json.load(open('app.json'))['verzija'])")
+          TAG="printer-hub-v$VER"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Printer Hub $VER" --notes "Printer Hub $VER za Windows. Preuzmi PrinterHub-$VER.exe."
+          gh release upload "$TAG" "dist/PrinterHub-$VER.exe" --clobber
