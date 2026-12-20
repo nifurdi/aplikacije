@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BookNik v1.4</title>
+<title>BookNik v1.5</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -67,7 +67,7 @@
 <body>
 
 <section id="home" class="screen on">
-  <header><h1>BookNik</h1><span class="ver">v1.4</span></header>
+  <header><h1>BookNik</h1><span class="ver">v1.5</span></header>
   <main>
     <div class="row" style="margin-bottom:12px"><button id="btnNew">+ Nova knjiga</button></div>
     <div id="books"></div>
@@ -78,7 +78,7 @@
   <header>
     <button class="light" id="btnBack">←</button>
     <h1 id="bookTitle">Knjiga</h1>
-    <span class="ver">v1.4</span>
+    <span class="ver">v1.5</span>
   </header>
   <main>
     <div class="card">
@@ -119,6 +119,7 @@
   <video id="video" autoplay playsinline muted></video>
   <div id="camBar">
     <button class="light" id="btnCamClose">Gotovo</button>
+    <button class="ghost" id="btnFlash" style="color:#fff;border-color:#fff">⚡ Blic: uključen</button>
     <button id="shutter" aria-label="Snimi"></button>
     <span id="counter"></span>
   </div>
@@ -146,7 +147,7 @@
 <div id="toast"></div>
 
 <script>
-const VER = '1.4';
+const VER = '1.5';
 let cur = null, pages = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -545,20 +546,43 @@ async function openCam() {
   $('camView').classList.add('on');
 }
 function closeCam() {
+  torchOn = false;
   if (camStream) camStream.getTracks().forEach(t => t.stop());
   camStream = null;
   $('video').srcObject = null;
   $('camView').classList.remove('on');
   renderPages();
 }
+/* ---------- blic (svjetlo kamere) ---------- */
+let flashOn = true, torchOn = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function setTorch(on) {
+  const tr = camStream && camStream.getVideoTracks()[0];
+  if (!tr) return;
+  try {
+    await tr.applyConstraints({ advanced: [{ torch: on }] });
+    torchOn = on;
+  } catch (e) {
+    torchOn = false;
+    flashOn = false;
+    toast('Blic ova kamera ne podržava u aplikaciji');
+  }
+  updateFlashBtn();
+}
+function updateFlashBtn() {
+  $('btnFlash').textContent = flashOn ? '⚡ Blic: uključen' : '⚡ Blic: isključen';
+}
+$('btnFlash').onclick = () => { flashOn = !flashOn; updateFlashBtn(); };
 $('btnCam').onclick = openCam;
 $('btnCamClose').onclick = closeCam;
-$('shutter').onclick = () => {
+$('shutter').onclick = async () => {
   const v = $('video');
   if (!v.videoWidth) return;
+  if (flashOn && !torchOn) { await setTorch(true); await sleep(350); }
   const c = document.createElement('canvas');
   c.width = v.videoWidth; c.height = v.videoHeight;
   c.getContext('2d').drawImage(v, 0, 0);
+  if (torchOn) await setTorch(false);
   shots++;
   const n = shots;
   $('counter').textContent = n + ' snimljeno';
