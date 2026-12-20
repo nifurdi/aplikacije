@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BookNik v1.5</title>
+<title>BookNik v1.6</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -67,10 +67,15 @@
 <body>
 
 <section id="home" class="screen on">
-  <header><h1>BookNik</h1><span class="ver">v1.5</span></header>
+  <header><h1>BookNik</h1><span class="ver">v1.6</span></header>
   <main>
     <div class="row" style="margin-bottom:12px"><button id="btnNew">+ Nova knjiga</button></div>
     <div id="books"></div>
+    <div class="card" style="margin-top:14px">
+      <p style="margin:0 0 6px;font-weight:600">Prepoznavanje teksta u oblaku (Google Vision)</p>
+      <input type="password" id="visionKey" placeholder="API ključ (ostaje samo na ovom uređaju)">
+      <div class="row"><button id="btnKeySave">Spremi ključ</button><span id="keyState" style="font-size:13px;color:var(--muted)"></span></div>
+    </div>
   </main>
 </section>
 
@@ -78,7 +83,7 @@
   <header>
     <button class="light" id="btnBack">←</button>
     <h1 id="bookTitle">Knjiga</h1>
-    <span class="ver">v1.5</span>
+    <span class="ver">v1.6</span>
   </header>
   <main>
     <div class="card">
@@ -147,7 +152,7 @@
 <div id="toast"></div>
 
 <script>
-const VER = '1.5';
+const VER = '1.6';
 let cur = null, pages = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -688,9 +693,54 @@ $('scan').onchange = () => enqueue(async () => {
   progressDone('Gotovo');
 });
 
+/* ---------- OCR u oblaku (Google Cloud Vision, ključ se čuva samo na uređaju) ---------- */
+async function visionOcr(blob) {
+  const key = localStorage.getItem('booknik.visionKey');
+  const b64 = await blobToBase64(blob);
+  const r = await fetch('https://vision.googleapis.com/v1/images:annotate?key=' + encodeURIComponent(key), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: [{ image: { content: b64 }, features: [{ type: 'DOCUMENT_TEXT_DETECTION' }], imageContext: { languageHints: ['hr', 'en'] } }] })
+  });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error('Vision: ' + (j.error ? j.error.message : r.status));
+  const resp = j.responses && j.responses[0];
+  if (resp && resp.error) throw new Error('Vision: ' + resp.error.message);
+  const pagesV = (resp && resp.fullTextAnnotation && resp.fullTextAnnotation.pages) || [];
+  const paras = [];
+  pagesV.forEach(pg => pg.blocks.forEach(bl => bl.paragraphs.forEach(pa => {
+    paras.push(pa.words.map(w => w.symbols.map(sy => sy.text).join('')).join(' '));
+  })));
+  return paras.join('\n\n').trim();
+}
+
+function refreshKeyState() {
+  $('keyState').textContent = localStorage.getItem('booknik.visionKey') ? 'ključ je spremljen' : 'nije spremljen (koristi se lokalno prepoznavanje)';
+}
+$('btnKeySave').onclick = () => {
+  const v = $('visionKey').value.trim();
+  if (v) localStorage.setItem('booknik.visionKey', v); else localStorage.removeItem('booknik.visionKey');
+  $('visionKey').value = '';
+  refreshKeyState();
+  toast('Spremljeno');
+};
+
 /* ---------- OCR s postotkom ---------- */
 $('btnOcr').onclick = () => enqueue(async () => {
   if (!pages.length) { toast('Nema stranica'); return; }
+  const visionKey = localStorage.getItem('booknik.visionKey');
+  if (visionKey) {
+    const n = pages.length;
+    for (let i = 0; i < n; i++) {
+      progress('Prepoznajem stranicu ' + (i + 1) + ' / ' + n, i / n);
+      pages[i].text = await visionOcr(pages[i].proc);
+      await put('pages', pages[i]);
+    }
+    $('wordMode').value = 'text';
+    renderPages();
+    progressDone('Tekst je prepoznat');
+    return;
+  }
   if (!window.Tesseract) { toast('OCR nije učitan (provjeri internet)'); return; }
   let idx = 0;
   const n = pages.length;
@@ -944,6 +994,7 @@ $('btnPdfText').onclick = () => enqueue(async () => {
 /* ---------- pokretanje ---------- */
 (async () => {
   await openDb();
+  refreshKeyState();
   await showHome();
   if (!window.indexedDB) toast('Spremanje nije dostupno u ovom pregledniku');
 })();
