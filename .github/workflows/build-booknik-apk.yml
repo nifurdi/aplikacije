@@ -53,7 +53,6 @@ jobs:
           g = re.sub(r'versionName\s+"[^"]*"', 'versionName "%s"' % ver, g, count=1)
           open(gr, 'w', encoding='utf-8').write(g)
           PY
-          sed -i "s/\${{ github.run_number }}/$GITHUB_RUN_NUMBER/" android/app/build.gradle
       - name: Ključ za potpis
         env:
           KS_B64: ${{ secrets.BOOKNIK_KEYSTORE_B64 }}
