@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BookNik v1.7</title>
+<title>BookNik v1.8</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -67,7 +67,7 @@
 <body>
 
 <section id="home" class="screen on">
-  <header><h1>BookNik</h1><span class="ver">v1.7</span></header>
+  <header><h1>BookNik</h1><span class="ver">v1.8</span></header>
   <main>
     <div class="row" style="margin-bottom:12px"><button id="btnNew">+ Nova knjiga</button></div>
     <div id="books"></div>
@@ -83,7 +83,7 @@
   <header>
     <button class="light" id="btnBack">←</button>
     <h1 id="bookTitle">Knjiga</h1>
-    <span class="ver">v1.7</span>
+    <span class="ver">v1.8</span>
   </header>
   <main>
     <div class="card">
@@ -98,6 +98,9 @@
       <button id="btnCam">📷 Kamera</button>
       <button class="ghost" id="btnFile">📁 Dodaj datoteke</button>
       <input type="file" id="fileIn" accept="image/*,application/pdf" multiple hidden>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="ghost" id="btnSortName">↕ Poredaj po nazivu</button>
     </div>
     <div class="card">
       <div id="pages"></div>
@@ -152,7 +155,7 @@
 <div id="toast"></div>
 
 <script>
-const VER = '1.7';
+const VER = '1.8';
 let cur = null, pages = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -466,6 +469,15 @@ $('size').addEventListener('change', () => saveMeta());
 
 $('btnNew').onclick = () => enqueue(newBook);
 $('btnBack').onclick = () => enqueue(showHome);
+// Poredaj po nazivu datoteke; brojevi se čitaju kao brojevi (2 ispred 10), veći broj = kasnija stranica
+$('btnSortName').onclick = () => enqueue(async () => {
+  if (!pages.length) { toast('Nema stranica'); return; }
+  pages = [...pages].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'hr', { numeric: true, sensitivity: 'base' }));
+  pages.forEach((p, k) => p.order = k);
+  await Promise.all(pages.map(p => put('pages', p)));
+  renderPages();
+  toast('Stranice su poredane po nazivu');
+});
 $('btnDelBook').onclick = () => {
   if (!cur || !confirm('Obrisati ovu knjigu i sve njezine stranice?')) return;
   enqueue(async () => {
