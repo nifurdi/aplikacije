@@ -227,7 +227,7 @@ class FilePrintAdapter(
         }
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, contentW)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setIncludePadding(false)
+            .setIncludePad(false)
             .build()
         val pageCount = maxOf(1, (layout.height + contentH - 1) / contentH)
         for (p in 0 until pageCount) {
