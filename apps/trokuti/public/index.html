@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Rješavanje trokuta v1.7</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1d2433;--mut:#5b6478;--acc:#2563eb;--line:#d9dde7;--err:#dc2626;--tri:rgba(37,99,235,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b202b;--ink:#e8ebf2;--mut:#9aa3b5;--acc:#60a5fa;--line:#2c3443;--err:#f87171;--tri:rgba(96,165,250,.12)}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:1.4rem;margin:.2rem 0 0}
+.ver{color:var(--mut);font-size:.85rem;margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+label{display:block;font-size:.9rem;color:var(--mut);margin:10px 0 4px}
+select,input{width:100%;padding:10px;font-size:1rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:grid;grid-template-columns:2fr 2fr 1fr;gap:10px}
+.tools{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.chip{margin:0;width:auto;min-width:48px;padding:8px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:1rem}
+button{margin-top:14px;padding:12px;font-size:1rem;border:0;border-radius:8px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;width:100%}
+button:disabled{opacity:.45;cursor:default}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.hint{color:var(--mut);font-size:.85rem;margin:6px 0 0}
+.err{color:var(--err);margin-top:10px;font-weight:600;min-height:1.2em}
+h2{font-size:1.1rem;margin:0 0 8px}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.hide{display:none!important}
+.formula{font-size:.85rem;color:var(--mut);margin-top:12px;line-height:1.6}
+.foot{color:var(--mut);font-size:.8rem;text-align:center;margin-top:18px}
+svg.sk{width:100%;max-width:420px;height:auto;display:block;margin:10px auto 0}
+.sk polygon,.sk line,.sk path,.sk rect,.sk ellipse,.sk circle{stroke:var(--ink);stroke-width:2;fill:none}
+.sk .tri{fill:var(--tri)}
+.sk .dash{stroke-dasharray:6 4;stroke-width:1.5}
+.sk text{fill:var(--ink);font-size:14px;font-family:system-ui,sans-serif}
+.sk .dim{cursor:pointer}
+.sk .dim text{fill:var(--acc);font-size:14px;font-weight:600}
+.sk .dim:hover text{text-decoration:underline}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:600px;width:100%;max-height:85vh;overflow:auto;padding:18px}
+.chain{margin-bottom:16px}
+.ct{font-weight:600;margin-bottom:4px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-variant-numeric:tabular-nums;font-size:.98rem}
+.ln span:first-child{overflow-wrap:anywhere}
+.nt{color:var(--mut);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rješavanje likova i tijela</h1>
+  <div class="ver">Verzija 1.7</div>
+
+  <div class="card">
+    <label for="type">Što računaš</label>
+    <select id="type">
+      <option value="eq">Jednakostranični trokut</option>
+      <option value="iso">Jednakokračni trokut</option>
+      <option value="right">Pravokutni trokut</option>
+      <option value="rect">Pravokutnik</option>
+      <option value="sq">Kvadrat</option>
+      <option value="box">Kvadar</option>
+      <option value="cub">Kocka</option>
+      <option value="cyl">Valjak</option>
+      <option value="sph">Kugla</option>
+    </select>
+
+    <div class="tools">
+      <button class="chip" data-ins="√" type="button">√</button>
+      <button class="chip" data-ins="π" type="button">π</button>
+      <button class="chip" data-ins="(" type="button">(</button>
+      <button class="chip" data-ins=")" type="button">)</button>
+      <button class="chip" data-ins="/" type="button">/</button>
+    </div>
+    <p class="hint">Upisuj brojeve, korijene i π, npr. <b>8√3</b>, <b>√12</b>, <b>2√5/3</b>, <b>36π</b>. Klikni na polje pa na gumb.</p>
+
+    <!-- SKICA: jednakostranični -->
+    <div id="sk-eq">
+      <p class="hint">Klikni na oznaku u skici (a, a/2, h, o, P) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 250" role="img" aria-label="Skica jednakostraničnog trokuta">
+        <polygon class="tri" points="60,200 300,200 180,40"/>
+        <line class="dash" x1="180" y1="40" x2="180" y2="200"/>
+        <path d="M180,188 L192,188 L192,200"/>
+        <g class="dim" data-f="eq-a"><text id="s-eq-a" data-sym="a" x="180" y="230" text-anchor="middle">a</text></g>
+        <g class="dim" data-f="eq-half"><text id="s-eq-half" data-sym="a/2" x="120" y="190" text-anchor="middle">a/2</text></g>
+        <g class="dim" data-f="eq-h"><text id="s-eq-h" data-sym="h" x="188" y="125">h</text></g>
+        <g class="dim" data-f="eq-o"><text id="s-eq-o" data-sym="o" x="8" y="22">o</text></g>
+        <g class="dim" data-f="eq-S"><text id="s-eq-S" data-sym="P" x="8" y="44">P</text></g>
+      </svg>
+    </div>
+    <div id="f-eq">
+      <div class="row">
+        <div><label for="eq-a">Stranica a</label><input id="eq-a" type="text" inputmode="decimal"></div>
+        <div><label for="eq-half">Polovica stranice a/2</label><input id="eq-half" type="text" inputmode="decimal"></div>
+        <div><label for="eq-h">Visina h</label><input id="eq-h" type="text" inputmode="decimal" placeholder="npr. 8√3"></div>
+        <div><label for="eq-o">Opseg o</label><input id="eq-o" type="text" inputmode="decimal"></div>
+        <div><label for="eq-S">Površina P</label><input id="eq-S" type="text" inputmode="decimal"></div>
+      </div>
+    </div>
+
+    <!-- SKICA: jednakokračni -->
+    <div id="sk-iso">
+      <p class="hint">Klikni na oznaku u skici (a, b, h, o, P) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 250" role="img" aria-label="Skica jednakokračnog trokuta">
+        <polygon class="tri" points="60,200 300,200 180,40"/>
+        <line class="dash" x1="180" y1="40" x2="180" y2="200"/>
+        <path d="M180,188 L192,188 L192,200"/>
+        <g class="dim" data-f="iso-a"><text id="s-iso-a" data-sym="a" x="180" y="230" text-anchor="middle">a</text></g>
+        <g class="dim" data-f="iso-b"><text id="s-iso-b-l" data-sym="b" x="100" y="115" text-anchor="end">b</text></g>
+        <g class="dim" data-f="iso-b"><text id="s-iso-b-r" data-sym="b" x="262" y="115">b</text></g>
+        <g class="dim" data-f="iso-h"><text id="s-iso-h" data-sym="h" x="188" y="125">h</text></g>
+        <g class="dim" data-f="iso-o"><text id="s-iso-o" data-sym="o" x="8" y="22">o</text></g>
+        <g class="dim" data-f="iso-S"><text id="s-iso-S" data-sym="P" x="8" y="44">P</text></g>
+      </svg>
+    </div>
+
+    <!-- SKICA: pravokutni trokut -->
+    <div id="sk-right">
+      <p class="hint">Klikni na oznaku u skici (a, b, c, h, o, P) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 250" role="img" aria-label="Skica pravokutnog trokuta">
+        <polygon class="tri" points="60,200 300,200 60,40"/>
+        <line class="dash" x1="60" y1="200" x2="134" y2="89"/>
+        <path d="M74,200 L74,186 L60,186"/>
+        <g class="dim" data-f="r-a"><text id="s-right-a" data-sym="a" x="180" y="230" text-anchor="middle">a</text></g>
+        <g class="dim" data-f="r-b"><text id="s-right-b" data-sym="b" x="40" y="125" text-anchor="end">b</text></g>
+        <g class="dim" data-f="r-c"><text id="s-right-c" data-sym="c" x="200" y="108">c</text></g>
+        <g class="dim" data-f="r-h"><text id="s-right-h" data-sym="h" x="92" y="150" text-anchor="end">h</text></g>
+        <g class="dim" data-f="r-o"><text id="s-right-o" data-sym="o" x="8" y="22">o</text></g>
+        <g class="dim" data-f="r-S"><text id="s-right-S" data-sym="P" x="8" y="44">P</text></g>
+      </svg>
+    </div>
+
+    <div id="f-iso">
+      <p class="hint">Unesi dvije vrijednosti: a i b, a i h, b i h, a i o, b i o, a i P, b i P ili o i P.</p>
+      <div class="row">
+        <div><label for="iso-a">Osnovica a</label><input id="iso-a" type="text" inputmode="decimal"></div>
+        <div><label for="iso-b">Krak b</label><input id="iso-b" type="text" inputmode="decimal"></div>
+        <div><label for="iso-h">Visina h na osnovicu</label><input id="iso-h" type="text" inputmode="decimal"></div>
+        <div><label for="iso-o">Opseg o</label><input id="iso-o" type="text" inputmode="decimal"></div>
+        <div><label for="iso-S">Površina P</label><input id="iso-S" type="text" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div id="f-right">
+      <p class="hint">Unesi dvije vrijednosti: dvije stranice, stranicu i visinu h na hipotenuzu, ili kombinaciju o i P, odnosno stranice i o ili P.</p>
+      <div class="row">
+        <div><label for="r-a">Kateta a</label><input id="r-a" type="text" inputmode="decimal"></div>
+        <div><label for="r-b">Kateta b</label><input id="r-b" type="text" inputmode="decimal"></div>
+        <div><label for="r-c">Hipotenuza c</label><input id="r-c" type="text" inputmode="decimal"></div>
+        <div><label for="r-h">Visina h na hipotenuzu</label><input id="r-h" type="text" inputmode="decimal"></div>
+        <div><label for="r-o">Opseg o</label><input id="r-o" type="text" inputmode="decimal"></div>
+        <div><label for="r-S">Površina P</label><input id="r-S" type="text" inputmode="decimal"></div>
+      </div>
+    </div>
+
+    <!-- SKICA: pravokutnik -->
+    <div id="sk-rect">
+      <p class="hint">Klikni na oznaku u skici (a, b, d, o, P) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 230" role="img" aria-label="Skica pravokutnika">
+        <rect class="tri" x="60" y="60" width="240" height="120"/>
+        <line class="dash" x1="60" y1="180" x2="300" y2="60"/>
+        <g class="dim" data-f="rect-a"><text id="s-rect-a" data-sym="a" x="180" y="208" text-anchor="middle">a</text></g>
+        <g class="dim" data-f="rect-b"><text id="s-rect-b" data-sym="b" x="310" y="125">b</text></g>
+        <g class="dim" data-f="rect-d"><text id="s-rect-d" data-sym="d" x="150" y="100" text-anchor="middle">d</text></g>
+        <g class="dim" data-f="rect-o"><text id="s-rect-o" data-sym="o" x="8" y="22">o</text></g>
+        <g class="dim" data-f="rect-S"><text id="s-rect-S" data-sym="P" x="8" y="44">P</text></g>
+      </svg>
+    </div>
+    <div id="f-rect">
+      <div class="row">
+        <div><label for="rect-a">Stranica a</label><input id="rect-a" type="text" inputmode="decimal"></div>
+        <div><label for="rect-b">Stranica b</label><input id="rect-b" type="text" inputmode="decimal"></div>
+        <div><label for="rect-d">Dijagonala d</label><input id="rect-d" type="text" inputmode="decimal"></div>
+        <div><label for="rect-o">Opseg o</label><input id="rect-o" type="text" inputmode="decimal"></div>
+        <div><label for="rect-S">Površina P</label><input id="rect-S" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Unesi dvije vrijednosti.</p>
+    </div>
+
+    <!-- SKICA: kvadrat -->
+    <div id="sk-sq">
+      <p class="hint">Klikni na oznaku u skici (a, d, o, P) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 250" role="img" aria-label="Skica kvadrata">
+        <rect class="tri" x="80" y="40" width="200" height="160"/>
+        <line class="dash" x1="80" y1="200" x2="280" y2="40"/>
+        <g class="dim" data-f="sq-a"><text id="s-sq-a" data-sym="a" x="180" y="230" text-anchor="middle">a</text></g>
+        <g class="dim" data-f="sq-d"><text id="s-sq-d" data-sym="d" x="160" y="108" text-anchor="end">d</text></g>
+        <g class="dim" data-f="sq-o"><text id="s-sq-o" data-sym="o" x="8" y="22">o</text></g>
+        <g class="dim" data-f="sq-P"><text id="s-sq-S" data-sym="P" x="8" y="44">P</text></g>
+      </svg>
+    </div>
+    <div id="f-sq">
+      <div class="row">
+        <div><label for="sq-a">Stranica a</label><input id="sq-a" type="text" inputmode="decimal"></div>
+        <div><label for="sq-d">Dijagonala d</label><input id="sq-d" type="text" inputmode="decimal"></div>
+        <div><label for="sq-o">Opseg o</label><input id="sq-o" type="text" inputmode="decimal"></div>
+        <div><label for="sq-P">Površina P</label><input id="sq-P" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Unesi jednu vrijednost.</p>
+    </div>
+
+    <!-- SKICA: kvadar -->
+    <div id="sk-box">
+      <p class="hint">Klikni na oznaku u skici (a, b, c, d, V, O) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 330 270" role="img" aria-label="Skica kvadra">
+        <polygon class="tri" points="60,140 220,140 220,220 60,220"/>
+        <polygon points="100,110 260,110 260,190 100,190"/>
+        <line x1="60" y1="140" x2="100" y2="110"/>
+        <line x1="220" y1="140" x2="260" y2="110"/>
+        <line x1="220" y1="220" x2="260" y2="190"/>
+        <line x1="60" y1="220" x2="100" y2="190"/>
+        <line class="dash" x1="60" y1="220" x2="260" y2="110"/>
+        <g class="dim" data-f="box-a"><text id="s-box-a" data-sym="a" x="140" y="242" text-anchor="middle">a</text></g>
+        <g class="dim" data-f="box-b"><text id="s-box-b" data-sym="b" x="268" y="228">b</text></g>
+        <g class="dim" data-f="box-c"><text id="s-box-c" data-sym="c" x="48" y="185" text-anchor="end">c</text></g>
+        <g class="dim" data-f="box-d"><text id="s-box-d" data-sym="d" x="150" y="160" text-anchor="middle">d</text></g>
+        <g class="dim" data-f="box-V"><text id="s-box-V" data-sym="V" x="8" y="22">V</text></g>
+        <g class="dim" data-f="box-O"><text id="s-box-O" data-sym="O" x="8" y="44">O</text></g>
+      </svg>
+    </div>
+    <div id="f-box">
+      <div class="row">
+        <div><label for="box-a">Brid a</label><input id="box-a" type="text" inputmode="decimal"></div>
+        <div><label for="box-b">Brid b</label><input id="box-b" type="text" inputmode="decimal"></div>
+        <div><label for="box-c">Brid c</label><input id="box-c" type="text" inputmode="decimal"></div>
+        <div><label for="box-d">Prostorna dijagonala d</label><input id="box-d" type="text" inputmode="decimal"></div>
+        <div><label for="box-V">Obujam V</label><input id="box-V" type="text" inputmode="decimal"></div>
+        <div><label for="box-O">Oplošje O</label><input id="box-O" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Unesi tri vrijednosti, od toga barem jednu duljinu brida.</p>
+    </div>
+
+    <!-- SKICA: kocka -->
+    <div id="sk-cub">
+      <p class="hint">Klikni na oznaku u skici (a, d, V, O) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 330 270" role="img" aria-label="Skica kocke">
+        <polygon class="tri" points="60,140 220,140 220,220 60,220"/>
+        <polygon points="100,110 260,110 260,190 100,190"/>
+        <line x1="60" y1="140" x2="100" y2="110"/>
+        <line x1="220" y1="140" x2="260" y2="110"/>
+        <line x1="220" y1="220" x2="260" y2="190"/>
+        <line x1="60" y1="220" x2="100" y2="190"/>
+        <line class="dash" x1="60" y1="220" x2="260" y2="110"/>
+        <g class="dim" data-f="cub-a"><text id="s-cub-a" data-sym="a" x="140" y="242" text-anchor="middle">a</text></g>
+        <g class="dim" data-f="cub-a"><text id="s-cub-b" data-sym="a" x="268" y="228">a</text></g>
+        <g class="dim" data-f="cub-d"><text id="s-cub-d" data-sym="d" x="150" y="160" text-anchor="middle">d</text></g>
+        <g class="dim" data-f="cub-V"><text id="s-cub-V" data-sym="V" x="8" y="22">V</text></g>
+        <g class="dim" data-f="cub-O"><text id="s-cub-O" data-sym="O" x="8" y="44">O</text></g>
+      </svg>
+    </div>
+    <div id="f-cub">
+      <div class="row">
+        <div><label for="cub-a">Brid a</label><input id="cub-a" type="text" inputmode="decimal"></div>
+        <div><label for="cub-d">Prostorna dijagonala d</label><input id="cub-d" type="text" inputmode="decimal"></div>
+        <div><label for="cub-V">Obujam V</label><input id="cub-V" type="text" inputmode="decimal"></div>
+        <div><label for="cub-O">Oplošje O</label><input id="cub-O" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Unesi jednu vrijednost.</p>
+    </div>
+
+    <!-- SKICA: valjak -->
+    <div id="sk-cyl">
+      <p class="hint">Klikni na oznaku u skici (r, d, v, V, M, O) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 260" role="img" aria-label="Skica valjka">
+        <ellipse class="tri" cx="180" cy="70" rx="110" ry="30"/>
+        <line x1="70" y1="70" x2="70" y2="200"/>
+        <line x1="290" y1="70" x2="290" y2="200"/>
+        <path d="M70,200 A110,30 0 0 0 290,200"/>
+        <line class="dash" x1="180" y1="70" x2="290" y2="70"/>
+        <g class="dim" data-f="cyl-r"><text id="s-cyl-r" data-sym="r" x="235" y="62" text-anchor="middle">r</text></g>
+        <g class="dim" data-f="cyl-d"><text id="s-cyl-d" data-sym="d" x="180" y="30" text-anchor="middle">d</text></g>
+        <g class="dim" data-f="cyl-v"><text id="s-cyl-v" data-sym="v" x="300" y="140">v</text></g>
+        <g class="dim" data-f="cyl-V"><text id="s-cyl-V" data-sym="V" x="8" y="22">V</text></g>
+        <g class="dim" data-f="cyl-M"><text id="s-cyl-M" data-sym="M" x="8" y="44">M</text></g>
+        <g class="dim" data-f="cyl-O"><text id="s-cyl-O" data-sym="O" x="8" y="66">O</text></g>
+      </svg>
+    </div>
+    <div id="f-cyl">
+      <div class="row">
+        <div><label for="cyl-r">Polumjer r</label><input id="cyl-r" type="text" inputmode="decimal"></div>
+        <div><label for="cyl-d">Promjer d</label><input id="cyl-d" type="text" inputmode="decimal"></div>
+        <div><label for="cyl-v">Visina v</label><input id="cyl-v" type="text" inputmode="decimal"></div>
+        <div><label for="cyl-V">Obujam V</label><input id="cyl-V" type="text" inputmode="decimal"></div>
+        <div><label for="cyl-M">Plašt M</label><input id="cyl-M" type="text" inputmode="decimal"></div>
+        <div><label for="cyl-O">Oplošje O</label><input id="cyl-O" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Unesi dvije vrijednosti.</p>
+    </div>
+
+    <!-- SKICA: kugla -->
+    <div id="sk-sph">
+      <p class="hint">Klikni na oznaku u skici (r, d, V, O) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 250" role="img" aria-label="Skica kugle">
+        <circle class="tri" cx="180" cy="125" r="100"/>
+        <line class="dash" x1="80" y1="125" x2="280" y2="125"/>
+        <line class="dash" x1="180" y1="125" x2="251" y2="54"/>
+        <g class="dim" data-f="sph-r"><text id="s-sph-r" data-sym="r" x="232" y="80">r</text></g>
+        <g class="dim" data-f="sph-d"><text id="s-sph-d" data-sym="d" x="180" y="118" text-anchor="middle">d</text></g>
+        <g class="dim" data-f="sph-V"><text id="s-sph-V" data-sym="V" x="8" y="22">V</text></g>
+        <g class="dim" data-f="sph-O"><text id="s-sph-O" data-sym="O" x="8" y="44">O</text></g>
+      </svg>
+    </div>
+    <div id="f-sph">
+      <div class="row">
+        <div><label for="sph-r">Polumjer r</label><input id="sph-r" type="text" inputmode="decimal"></div>
+        <div><label for="sph-d">Promjer d</label><input id="sph-d" type="text" inputmode="decimal"></div>
+        <div><label for="sph-V">Obujam V</label><input id="sph-V" type="text" inputmode="decimal"></div>
+        <div><label for="sph-O">Oplošje O</label><input id="sph-O" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Unesi jednu vrijednost.</p>
+    </div>
+
+    <div class="btns">
+      <button id="calc">Izračunaj</button>
+      <button id="steps-btn" class="sec" disabled>Prikaži postupak</button>
+      <button id="clear" class="sec">Obriši</button>
+    </div>
+    <div id="err" class="err"></div>
+  </div>
+
+  <div id="out"></div>
+  <div class="foot">Rješavanje likova i tijela · v1.7</div>
+</div>
+
+<!-- Prozor s postupkom -->
+<div id="ov" class="ov hide" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="modal">
+    <h2 id="mt">Prikaži postupak</h2>
+    <div id="steps"></div>
+    <button id="closeOv" class="sec">Zatvori</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ================= Točna aritmetika: članovi c·√n·π^j ================= */
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
+class Fr {
+  constructor(p, q = 1) { if (q < 0) { p = -p; q = -q; } const g = gcd(p, q) || 1; this.p = p / g; this.q = q / g; }
+  add(o) { return new Fr(this.p * o.q + o.p * this.q, this.q * o.q); }
+  mul(o) { return new Fr(this.p * o.p, this.q * o.q); }
+  div(o) { return new Fr(this.p * o.q, this.q * o.p); }
+  neg() { return new Fr(-this.p, this.q); }
+  get v() { return this.p / this.q; }
+  get zero() { return this.p === 0; }
+}
+function sqf(n) { let s = 1, m = n; for (let d = 2; d * d <= m; d++) { while (m % (d * d) === 0) { m /= d * d; s *= d; } } return [s, m]; }
+const PK = (n, j) => n + ':' + j;
+
+class N {
+  constructor(t, v) { this.t = t; this.v = v; }   // t: Map(ključ -> {n, j, c}) ili null (približno)
+  static rat(fr) { const m = new Map(); if (!fr.zero) m.set(PK(1, 0), {n: 1, j: 0, c: fr}); return new N(m, fr.v); }
+  static approx(v) { return new N(null, v); }
+  static mk(m) { let v = 0; for (const [k, t] of m) { if (t.c.zero) m.delete(k); else v += t.c.v * Math.sqrt(t.n) * Math.pow(Math.PI, t.j); } return new N(m, v); }
+  get ex() { return this.t !== null; }
+}
+const has = x => x !== null;
+const ri = k => N.rat(new Fr(k));
+const PI = N.mk(new Map([[PK(1, 1), {n: 1, j: 1, c: new Fr(1)}]]));
+
+function add(a, b) {
+  if (!a.ex || !b.ex) return N.approx(a.v + b.v);
+  const m = new Map(a.t);
+  for (const [k, t] of b.t) m.set(k, m.has(k) ? {n: t.n, j: t.j, c: m.get(k).c.add(t.c)} : t);
+  return N.mk(m);
+}
+function neg(a) { return a.ex ? N.mk(new Map([...a.t].map(([k, t]) => [k, {n: t.n, j: t.j, c: t.c.neg()}]))) : N.approx(-a.v); }
+function sub(a, b) { return add(a, neg(b)); }
+function mul(a, b) {
+  if (!a.ex || !b.ex) return N.approx(a.v * b.v);
+  const m = new Map();
+  for (const t1 of a.t.values()) for (const t2 of b.t.values()) {
+    const [s, k] = sqf(t1.n * t2.n);
+    const j = t1.j + t2.j, c = t1.c.mul(t2.c).mul(new Fr(s)), key = PK(k, j);
+    m.set(key, m.has(key) ? {n: k, j, c: m.get(key).c.add(c)} : {n: k, j, c});
+  }
+  return N.mk(m);
+}
+function inv(a) {
+  if (!a.ex || a.t.size === 0) return N.approx(1 / a.v);
+  if (a.t.size === 1) {
+    const t = [...a.t.values()][0];
+    return N.mk(new Map([[PK(t.n, -t.j), {n: t.n, j: -t.j, c: new Fr(1).div(t.c).div(new Fr(t.n))}]]));   // 1/(c√n·π^j) = √n·π^(−j)/(c·n)
+  }
+  const r1 = a.t.get(PK(1, 0));
+  if (a.t.size === 2 && r1) {
+    const other = [...a.t.values()].find(t => !(t.n === 1 && t.j === 0));
+    if (other && other.j === 0) {
+      const p = r1.c, q = other.c, n = other.n;
+      const norm = p.mul(p).add(q.mul(q).mul(new Fr(n)).neg());
+      if (norm.zero) return N.approx(1 / a.v);
+      const conj = N.mk(new Map([[PK(1, 0), {n: 1, j: 0, c: p}], [PK(n, 0), {n, j: 0, c: q.neg()}]]));
+      return mul(conj, N.rat(new Fr(1).div(norm)));
+    }
+  }
+  return N.approx(1 / a.v);
+}
+function div(a, b) { return mul(a, inv(b)); }
+function sqrtN(a) {
+  if (a.v < 0) throw new Error('Korijen negativnog broja nije realan.');
+  if (!a.ex) return N.approx(Math.sqrt(a.v));
+  if (a.t.size === 0) return N.rat(new Fr(0));
+  if (a.t.size === 1) {
+    const t = [...a.t.values()][0];
+    if (t.n === 1 && t.j % 2 === 0 && t.c.p > 0) {
+      const [s, k] = sqf(t.c.p * t.c.q), j = t.j / 2;
+      return N.mk(new Map([[PK(k, j), {n: k, j, c: new Fr(s, t.c.q)}]]));
+    }
+  }
+  return N.approx(Math.sqrt(a.v));
+}
+function cbrtN(a) {
+  if (a.v < 0) throw new Error('Negativan broj nema realni korijen ovdje.');
+  if (a.ex && a.t.size === 1) {
+    const t = [...a.t.values()][0];
+    if (t.n === 1 && t.j === 0) {
+      const p = t.c.p, q = t.c.q, x = p * q * q, r = Math.round(Math.cbrt(x));
+      if (r * r * r === x) return N.rat(new Fr(r, q));
+    }
+  }
+  return N.approx(Math.cbrt(a.v));
+}
+
+/* ================= Ispis ================= */
+const f = (x, d = 4) => Number(x.toFixed(d)).toLocaleString('hr-HR', {maximumFractionDigits: d});
+const deg = r => r * 180 / Math.PI;
+function termStr(t) {
+  const neg = t.c.p < 0, p = Math.abs(t.c.p), q = t.c.q, n = t.n, j = t.j;
+  let num = (p === 1 && (n > 1 || j !== 0)) ? '' : String(p);
+  if (n > 1) num += '√' + n;
+  if (j > 0) num += 'π' + (j > 1 ? '^' + j : '');
+  let body;
+  if (j < 0) {
+    const pi = 'π' + (j < -1 ? '^' + (-j) : '');
+    body = (num || '1') + '/' + (q === 1 ? pi : '(' + q + pi + ')');
+  } else body = num + (q === 1 ? '' : '/' + q);
+  return {neg, body};
+}
+function fmt(a, approx = true) {
+  if (!a.ex) return '≈ ' + f(a.v);
+  if (a.t.size === 0) return '0';
+  if (a.t.size === 1) { const t = [...a.t.values()][0]; if (t.n === 1 && t.j === 0) return f(a.v); }
+  const s = [...a.t.values()].sort((x, y) => (x.j - y.j) || (x.n - y.n)).map(termStr)
+    .map((t, i) => i === 0 ? (t.neg ? '−' : '') + t.body : (t.neg ? ' − ' : ' + ') + t.body).join('');
+  return approx ? s + ' (≈ ' + f(a.v) + ')' : s;
+}
+
+/* ================= Postupak ================= */
+let LOG = [];
+const C = (title, lines) => LOG.push({title, lines});
+
+/* ================= Ulaz ================= */
+let T = [], P = 0;
+function tokenize(str) {
+  const s = str.replace(/\s+/g, '').replace(/,/g, '.').replace(/[·×]/g, '*').replace(/−/g, '-').replace(/:/g, '/');
+  const re = /(\d+\.?\d*|\.\d+|sqrt|√|π|pi|[()+\-*\/])/y, out = [];
+  while (re.lastIndex < s.length) {
+    const m = re.exec(s);
+    if (!m) throw new Error('Nevaljan unos. Primjer: 8√3, 2√5/3 ili 36π.');
+    out.push(m[0]);
+  }
+  return out;
+}
+const peek = x => T[P] === x;
+function startsAtom() { const t = T[P]; return t !== undefined && (/^[\d.]/.test(t) || t === '√' || t === 'sqrt' || t === '(' || t === 'π' || t === 'pi'); }
+function parseNum(str) { const [i, d = ''] = str.split('.'); return N.rat(new Fr(Number((i || '0') + d), 10 ** d.length)); }
+function parseExpr() {
+  let v = parseTerm();
+  while (peek('+') || peek('-')) { const op = T[P++]; const r = parseTerm(); v = op === '+' ? add(v, r) : sub(v, r); }
+  return v;
+}
+function parseTerm() {
+  let v = parseUnary();
+  for (;;) {
+    if (peek('*')) { P++; v = mul(v, parseUnary()); }
+    else if (peek('/')) { P++; v = div(v, parseUnary()); }
+    else if (startsAtom()) { v = mul(v, parseUnary()); }
+    else break;
+  }
+  return v;
+}
+function parseUnary() {
+  if (peek('-')) { P++; return neg(parseUnary()); }
+  if (peek('+')) { P++; return parseUnary(); }
+  return parseAtom();
+}
+function parseAtom() {
+  const t = T[P++];
+  if (t === undefined) throw new Error('Nedostaje dio izraza.');
+  if (/^[\d.]/.test(t)) return parseNum(t);
+  if (t === 'π' || t === 'pi') return PI;
+  if (t === '√') return sqrtN(parseAtom());
+  if (t === 'sqrt') { if (T[P++] !== '(') throw new Error('Nakon sqrt treba (.'); const v = parseExpr(); if (T[P++] !== ')') throw new Error('Nedostaje zagrada.'); return sqrtN(v); }
+  if (t === '(') { const v = parseExpr(); if (T[P++] !== ')') throw new Error('Nedostaje zagrada.'); return v; }
+  throw new Error('Nevaljan unos. Primjer: 8√3, 2√5/3 ili 36π.');
+}
+function parseInput(str) {
+  T = tokenize(str); P = 0;
+  if (!T.length) return null;
+  const v = parseExpr();
+  if (P !== T.length) throw new Error('Nevaljan unos. Primjer: 8√3, 2√5/3 ili 36π.');
+  return v;
+}
+function get(id) {
+  const v = parseInput($(id).value);
+  if (v === null) return null;
+  if (!(v.v > 0) || !isFinite(v.v)) throw new Error('Vrijednosti moraju biti pozitivni brojevi.');
+  return v;
+}
+const close = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
+const givenList = (pairs) => pairs.filter(([, v]) => v !== null).map(([k, v]) => [k + ' = ' + fmt(v)]);
+
+/* ================= Jednakostranični ================= */
+function solveEq(){
+  const S3 = sqrtN(ri(3));
+  const c = [];
+  const a0 = get('eq-a');
+  if (has(a0)) { c.push(a0); C('Zadano', [['a = ' + fmt(a0)]]); }
+  const hf = get('eq-half');
+  if (has(hf)) {
+    const a = mul(ri(2), hf); c.push(a);
+    C('Iz polovice stranice', [['a/2 = ' + fmt(hf, false)], ['a = 2 · ' + fmt(hf, false) + ' = ' + fmt(a)]]);
+  }
+  const h0 = get('eq-h');
+  if (has(h0)) {
+    const h2 = mul(h0, h0), h4 = mul(ri(4), h2), a2 = div(h4, ri(3)), a = sqrtN(a2);
+    c.push(a);
+    C('Iz visine (Pitagorin poučak)', [
+      ['h² = a² − (a/2)²'],
+      ['(' + fmt(h0, false) + ')² = a² − (a/2)²'],
+      [fmt(h2, false) + ' = a² − a²/4', '| · 4'],
+      [fmt(h4, false) + ' = 4a² − a²'],
+      ['3a² = ' + fmt(h4, false), '| : 3'],
+      ['a² = ' + fmt(a2, false), '| √'],
+      ['a = ' + fmt(a)]
+    ]);
+  }
+  const o0 = get('eq-o');
+  if (has(o0)) {
+    const a = div(o0, ri(3)); c.push(a);
+    C('Iz opsega', [['o = 3a'], [fmt(o0, false) + ' = 3a'], ['a = ' + fmt(o0, false) + '/3', '| : 3'], ['a = ' + fmt(a)]]);
+  }
+  const S0 = get('eq-S');
+  if (has(S0)) {
+    const a2 = div(mul(ri(4), S0), S3), a = sqrtN(a2);
+    c.push(a);
+    C('Iz površine', [
+      ['P = a²√3/4'],
+      [fmt(S0, false) + ' = a²√3/4', '| · 4'],
+      [fmt(mul(ri(4), S0), false) + ' = a²√3', '| : √3'],
+      ['a² = ' + fmt(a2, false), '| √'],
+      ['a = ' + fmt(a)]
+    ]);
+  }
+  if (!c.length) throw new Error('Unesi barem jednu vrijednost.');
+  const a = c[0];
+  if (!c.every(x => close(x.v, a.v))) throw new Error('Unesene vrijednosti se ne slažu, provjeri ih.');
+  if (c.length > 1) C('Provjera', [['Sve zadane vrijednosti daju istu stranicu a']]);
+  const h = div(mul(a, S3), ri(2)), half = div(a, ri(2)), Pm = mul(ri(3), a);
+  const S = div(mul(mul(a, a), S3), ri(4)), r = div(a, mul(ri(2), S3)), R = div(a, S3);
+  C('Visina', [['h = a√3/2'], ['h = ' + fmt(a, false) + ' · √3 / 2'], ['h = ' + fmt(h)]]);
+  C('Polovica stranice', [['a/2 = ' + fmt(a, false) + '/2'], ['a/2 = ' + fmt(half)]]);
+  C('Opseg', [['o = 3a'], ['o = 3 · ' + fmt(a, false)], ['o = ' + fmt(Pm)]]);
+  C('Površina', [['P = a²√3/4'], ['P = ' + fmt(a, false) + '² · √3 / 4'], ['P = ' + fmt(S)]]);
+  C('Kutovi', [['α = β = γ = 60°']]);
+  C('Polumjeri', [['r = a/(2√3) = ' + fmt(a, false) + '/(2√3) = ' + fmt(r)], ['R = a/√3 = ' + fmt(a, false) + '/√3 = ' + fmt(R)]]);
+  return {
+    title: 'Jednakostranični trokut',
+    sols: [[
+      ['Stranice a = b = c', fmt(a)],
+      ['Polovica stranice a/2', fmt(half)],
+      ['Visina h', fmt(h)],
+      ['Kutovi α = β = γ', '60°'],
+      ['Opseg o', fmt(Pm)],
+      ['Površina P', fmt(S)],
+      ['Polumjer upisane kružnice r', fmt(r)],
+      ['Polumjer opisane kružnice R', fmt(R)]
+    ]],
+    formula: 'h = a√3/2 · o = 3a · P = a²√3/4 · r = a/(2√3) · R = a/√3',
+    sk: {'s-eq-a': 'a = ' + fmt(a, false), 's-eq-half': 'a/2 = ' + fmt(half, false), 's-eq-h': 'h = ' + fmt(h, false),
+         's-eq-o': 'o = ' + fmt(Pm, false), 's-eq-S': 'P = ' + fmt(S, false)}
+  };
+}
+
+/* ================= Jednakokračni ================= */
+function solveIso(){
+  const a0 = get('iso-a'), b0 = get('iso-b'), h0 = get('iso-h'), o0 = get('iso-o'), S0 = get('iso-S');
+  const given = givenList([['a', a0], ['b', b0], ['h', h0], ['o', o0], ['P', S0]]);
+  if (given.length) C('Zadano', given);
+  const need = 'Za jednakokračni unesi dvije vrijednosti: a i b, a i h, b i h, a i o, b i o, a i P, b i P ili o i P.';
+  const trip = [];
+
+  if (has(a0) && has(b0)) {
+    const a = a0, b = b0;
+    if (b.v <= a.v / 2) throw new Error('Krak mora biti dulji od polovice osnovice.');
+    const h2 = sub(mul(b, b), div(mul(a, a), ri(4))), h = sqrtN(h2);
+    C('Visina', [['h² = b² − (a/2)²'], ['h² = ' + fmt(b, false) + '² − (' + fmt(a, false) + '/2)²'], ['h² = ' + fmt(h2)], ['h = ' + fmt(h), '| √']]);
+    trip.push({a, b, h});
+  } else if (has(a0) && has(h0)) {
+    const a = a0, h = h0, b2 = add(mul(h, h), div(mul(a, a), ri(4))), b = sqrtN(b2);
+    C('Krak', [['b² = h² + (a/2)²'], ['b² = ' + fmt(h, false) + '² + (' + fmt(a, false) + '/2)²'], ['b² = ' + fmt(b2)], ['b = ' + fmt(b), '| √']]);
+    trip.push({a, b, h});
+  } else if (has(b0) && has(h0)) {
+    const b = b0, h = h0;
+    if (h.v >= b.v) throw new Error('Visina mora biti kraća od kraka.');
+    const x = sqrtN(sub(mul(b, b), mul(h, h))), a = mul(ri(2), x);
+    C('Osnovica', [['(a/2)² = b² − h²'], ['(a/2)² = ' + fmt(b, false) + '² − ' + fmt(h, false) + '²'], ['a/2 = ' + fmt(x), '| √'], ['a = ' + fmt(a), '| · 2']]);
+    trip.push({a, b, h});
+  } else if (has(a0) && has(o0)) {
+    const a = a0, b = div(sub(o0, a), ri(2));
+    if (b.v <= a.v / 2) throw new Error('Za zadane a i o nema jednakokračnog trokuta.');
+    C('Krak', [['o = a + 2b'], ['b = (o − a)/2 = (' + fmt(o0, false) + ' − ' + fmt(a, false) + ')/2 = ' + fmt(b)]]);
+    const h = sqrtN(sub(mul(b, b), div(mul(a, a), ri(4))));
+    C('Visina', [['h² = b² − (a/2)²'], ['h = ' + fmt(h), '| √']]);
+    trip.push({a, b, h});
+  } else if (has(b0) && has(o0)) {
+    const b = b0, a = sub(o0, mul(ri(2), b));
+    if (!(a.v > 0) || a.v >= 2 * b.v) throw new Error('Za zadane b i o nema jednakokračnog trokuta.');
+    C('Osnovica', [['o = a + 2b'], ['a = o − 2b = ' + fmt(o0, false) + ' − 2 · ' + fmt(b, false) + ' = ' + fmt(a)]]);
+    const h = sqrtN(sub(mul(b, b), div(mul(a, a), ri(4))));
+    C('Visina', [['h² = b² − (a/2)²'], ['h = ' + fmt(h), '| √']]);
+    trip.push({a, b, h});
+  } else if (has(a0) && has(S0)) {
+    const a = a0, h = div(mul(ri(2), S0), a), b = sqrtN(add(mul(h, h), div(mul(a, a), ri(4))));
+    C('Visina', [['P = a·h/2, pa je h = 2P/a = ' + fmt(h)]]);
+    C('Krak', [['b² = h² + (a/2)²'], ['b = ' + fmt(b), '| √']]);
+    trip.push({a, b, h});
+  } else if (has(b0) && has(S0)) {
+    const b2 = mul(b0, b0), D = sub(mul(b2, b2), mul(ri(4), mul(S0, S0)));
+    if (D.v < 0) throw new Error('Za zadane b i P nema jednakokračnog trokuta.');
+    const q = sqrtN(D);
+    C('Osnovica', [
+      ['P = a·h/2 i h² = b² − a²/4  →  a²(b² − a²/4) = 4P²'],
+      ['x² − 4b²x + 16P² = 0, gdje je x = a²'],
+      ['x = 2b² ± 2√(b⁴ − 4P²)'],
+      ['√(b⁴ − 4P²) = ' + fmt(q)]
+    ]);
+    for (const sg of [1, -1]) {
+      if (sg < 0 && q.v === 0) continue;
+      const x = sg > 0 ? add(mul(ri(2), b2), mul(ri(2), q)) : sub(mul(ri(2), b2), mul(ri(2), q));
+      const a = sqrtN(x), h = div(mul(ri(2), S0), a);
+      C('Rješenje ' + (sg > 0 ? '1' : '2'), [['a² = ' + fmt(x)], ['a = ' + fmt(a), '| √'], ['h = 2P/a = ' + fmt(h)]]);
+      trip.push({a, b: b0, h});
+    }
+  } else if (has(o0) && has(S0)) {
+    const o = o0.v, Sv = S0.v;
+    const g = x => x * x * (o * o - 2 * o * x) - 16 * Sv * Sv;
+    const roots = [], M = 4000;
+    let prevA = 0, prevG = g(0);
+    for (let i = 1; i <= M; i++) {
+      const aa = (o / 2) * i / M, gg = g(aa);
+      if (prevG === 0) roots.push(prevA);
+      else if (prevG * gg < 0) {
+        let lo = prevA, hi = aa, glo = prevG;
+        for (let k = 0; k < 200; k++) {
+          const mid = (lo + hi) / 2, gm = g(mid);
+          if (gm * glo <= 0) hi = mid; else { lo = mid; glo = gm; }
+        }
+        roots.push((lo + hi) / 2);
+      }
+      prevA = aa; prevG = gg;
+    }
+    if (!roots.length) throw new Error('Za zadane o i P nema jednakokračnog trokuta.');
+    C('Osnovica (numerički)', [
+      ['o = a + 2b, pa je b = (o − a)/2'],
+      ['h² = (o² − 2oa)/4'],
+      ['a²(o² − 2oa) = 16P² (kubna jednadžba)'],
+      ['Rješenja su numerička, pa su vrijednosti približne (≈)']
+    ]);
+    for (const r of roots) trip.push({a: N.approx(r), b: N.approx((o - r) / 2), h: N.approx(2 * Sv / r)});
+  } else throw new Error(need);
+
+  const sols = [];
+  let sk = {};
+  trip.forEach(({a, b, h}, idx) => {
+    if (!(a.v > 0 && b.v > 0 && h.v > 0)) return;
+    const tag = trip.length > 1 ? ' (rješenje ' + (idx + 1) + ')' : '';
+    const alpha = deg(Math.acos(Math.min(1, a.v / (2 * b.v))));
+    const gamma = 180 - 2 * alpha;
+    const Pm = add(a, mul(ri(2), b)), S = div(mul(a, h), ri(2));
+    const r = div(mul(ri(2), S), Pm), R = div(mul(b, b), mul(ri(2), h));
+    C('Kutovi' + tag, [['cos α = a/(2b) = ' + fmt(a, false) + '/(2 · ' + fmt(b, false) + ')'], ['α = ' + f(alpha, 2) + '°'], ['γ = 180° − 2α = ' + f(gamma, 2) + '°']]);
+    C('Opseg' + tag, [['o = a + 2b'], ['o = ' + fmt(a, false) + ' + 2 · ' + fmt(b, false)], ['o = ' + fmt(Pm)]]);
+    C('Površina' + tag, [['P = a · h/2'], ['P = ' + fmt(a, false) + ' · ' + fmt(h, false) + '/2'], ['P = ' + fmt(S)]]);
+    C('Polumjeri' + tag, [['r = 2P/o = ' + fmt(r)], ['R = b²/(2h) = ' + fmt(R)]]);
+    sols.push([
+      ['Osnovica a', fmt(a)],
+      ['Krakovi b = c', fmt(b)],
+      ['Visina h na osnovicu', fmt(h)],
+      ['Kutovi α = β (uz osnovicu)', f(alpha, 2) + '°'],
+      ['Kut γ (pri vrhu)', f(gamma, 2) + '°'],
+      ['Opseg o', fmt(Pm)],
+      ['Površina P', fmt(S)],
+      ['Polumjer upisane kružnice r', fmt(r)],
+      ['Polumjer opisane kružnice R', fmt(R)]
+    ]);
+    if (!Object.keys(sk).length) sk = {'s-iso-a': 'a = ' + fmt(a, false), 's-iso-b-l': 'b = ' + fmt(b, false), 's-iso-b-r': 'b = ' + fmt(b, false),
+      's-iso-h': 'h = ' + fmt(h, false), 's-iso-o': 'o = ' + fmt(Pm, false), 's-iso-S': 'P = ' + fmt(S, false)};
+  });
+  if (!sols.length) throw new Error('Te vrijednosti ne čine jednakokračni trokut.');
+  return {
+    title: 'Jednakokračni trokut',
+    sols,
+    formula: 'h = √(b² − a²/4) · cos α = a/(2b) · γ = 180° − 2α · o = a + 2b · P = a·h/2',
+    sk
+  };
+}
+
+/* ================= Pravokutni trokut ================= */
+function solveRight(){
+  let a = get('r-a'), b = get('r-b'), c = get('r-c'), h = get('r-h'), oi = get('r-o'), Si = get('r-S');
+  const given = givenList([['a', a], ['b', b], ['c', c], ['h (na hipotenuzu)', h], ['o', oi], ['P', Si]]);
+  if (given.length) C('Zadano', given);
+  if (has(a) && has(b)) {
+    c = sqrtN(add(mul(a, a), mul(b, b)));
+    C('Hipotenuza', [['c² = a² + b²'], ['c² = ' + fmt(a, false) + '² + ' + fmt(b, false) + '²'], ['c = ' + fmt(c), '| √']]);
+  }
+  else if (has(a) && has(c)) {
+    if (c.v <= a.v) throw new Error('Hipotenuza mora biti dulja od katete.');
+    b = sqrtN(sub(mul(c, c), mul(a, a)));
+    C('Druga kateta', [['b² = c² − a²'], ['b² = ' + fmt(c, false) + '² − ' + fmt(a, false) + '²'], ['b = ' + fmt(b), '| √']]);
+  }
+  else if (has(b) && has(c)) {
+    if (c.v <= b.v) throw new Error('Hipotenuza mora biti dulja od katete.');
+    a = sqrtN(sub(mul(c, c), mul(b, b)));
+    C('Druga kateta', [['a² = c² − b²'], ['a² = ' + fmt(c, false) + '² − ' + fmt(b, false) + '²'], ['a = ' + fmt(a), '| √']]);
+  }
+  else if (has(h) && has(c)) {
+    if (c.v < 2 * h.v) throw new Error('Za zadane c i h mora vrijediti c ≥ 2h.');
+    const hc2 = mul(ri(2), mul(h, c));
+    const s = sqrtN(add(mul(c, c), hc2)), d = sqrtN(sub(mul(c, c), hc2));
+    C('Katete iz hipotenuze i visine', [
+      ['ab = hc, a² + b² = c²'],
+      ['(a + b)² = c² + 2hc = ' + fmt(add(mul(c, c), hc2), false), ''],
+      ['a + b = ' + fmt(s), '| √'],
+      ['(b − a)² = c² − 2hc = ' + fmt(sub(mul(c, c), hc2), false), ''],
+      ['b − a = ' + fmt(d), '| √']
+    ]);
+    a = div(sub(s, d), ri(2)); b = div(add(s, d), ri(2));
+    C('Katete', [['a = ((a+b) − (b−a))/2 = ' + fmt(a)], ['b = ((a+b) + (b−a))/2 = ' + fmt(b)]]);
+  }
+  else if (has(h) && has(a)) {
+    if (a.v <= h.v) throw new Error('Kateta mora biti dulja od visine h.');
+    c = div(mul(a, a), sqrtN(sub(mul(a, a), mul(h, h))));
+    C('Hipotenuza', [['c = a²/√(a² − h²)'], ['c = ' + fmt(a, false) + '²/√(' + fmt(a, false) + '² − ' + fmt(h, false) + '²)'], ['c = ' + fmt(c)]]);
+    b = div(mul(h, c), a);
+    C('Druga kateta', [['b = hc/a'], ['b = ' + fmt(h, false) + ' · ' + fmt(c, false) + '/' + fmt(a, false)], ['b = ' + fmt(b)]]);
+  }
+  else if (has(h) && has(b)) {
+    if (b.v <= h.v) throw new Error('Kateta mora biti dulja od visine h.');
+    c = div(mul(b, b), sqrtN(sub(mul(b, b), mul(h, h))));
+    C('Hipotenuza', [['c = b²/√(b² − h²)'], ['c = ' + fmt(b, false) + '²/√(' + fmt(b, false) + '² − ' + fmt(h, false) + '²)'], ['c = ' + fmt(c)]]);
+    a = div(mul(h, c), b);
+    C('Druga kateta', [['a = hc/b'], ['a = ' + fmt(h, false) + ' · ' + fmt(c, false) + '/' + fmt(b, false)], ['a = ' + fmt(a)]]);
+  }
+  else if (has(oi) && has(Si)) {
+    c = div(sub(mul(oi, oi), mul(ri(4), Si)), mul(ri(2), oi));
+    if (!(c.v > 0)) throw new Error('Za zadane o i P nema pravokutnog trokuta.');
+    const s = sub(oi, c), disc = sub(mul(s, s), mul(ri(8), Si));
+    if (disc.v < 0) throw new Error('Za zadane o i P nema pravokutnog trokuta.');
+    const q = sqrtN(disc);
+    a = div(add(s, q), ri(2)); b = div(sub(s, q), ri(2));
+    C('Hipotenuza iz opsega i površine', [
+      ['a + b = o − c'],
+      ['ab = 2P'],
+      ['(a + b)² = c² + 2ab = c² + 4P'],
+      ['(o − c)² = c² + 4P'],
+      ['c = (o² − 4P)/(2o) = (' + fmt(oi, false) + '² − 4 · ' + fmt(Si, false) + ')/(2 · ' + fmt(oi, false) + ') = ' + fmt(c)]
+    ]);
+    C('Katete', [
+      ['a + b = o − c = ' + fmt(s)],
+      ['x² − (a + b)x + 2P = 0'],
+      ['x = ((a+b) ± √((a+b)² − 8P))/2'],
+      ['a = ' + fmt(a)],
+      ['b = ' + fmt(b)]
+    ]);
+  }
+  else if (has(a) && has(Si)) {
+    b = div(mul(ri(2), Si), a); c = sqrtN(add(mul(a, a), mul(b, b)));
+    C('Druga kateta', [['P = ab/2, pa je b = 2P/a'], ['b = 2 · ' + fmt(Si, false) + '/' + fmt(a, false) + ' = ' + fmt(b)]]);
+    C('Hipotenuza', [['c² = a² + b²'], ['c = ' + fmt(c), '| √']]);
+  }
+  else if (has(b) && has(Si)) {
+    a = div(mul(ri(2), Si), b); c = sqrtN(add(mul(a, a), mul(b, b)));
+    C('Druga kateta', [['P = ab/2, pa je a = 2P/b'], ['a = 2 · ' + fmt(Si, false) + '/' + fmt(b, false) + ' = ' + fmt(a)]]);
+    C('Hipotenuza', [['c² = a² + b²'], ['c = ' + fmt(c), '| √']]);
+  }
+  else if (has(c) && has(Si)) {
+    if (!(c.v * c.v > 4 * Si.v)) throw new Error('Za zadane c i P nema pravokutnog trokuta.');
+    const u = sqrtN(add(mul(c, c), mul(ri(4), Si))), w = sqrtN(sub(mul(c, c), mul(ri(4), Si)));
+    C('Katete iz hipotenuze i površine', [
+      ['(a + b)² = c² + 4P'], ['a + b = ' + fmt(u), '| √'],
+      ['(a − b)² = c² − 4P'], ['a − b = ' + fmt(w), '| √']
+    ]);
+    a = div(add(u, w), ri(2)); b = div(sub(u, w), ri(2));
+    C('Katete', [['a = ((a+b) + (a−b))/2 = ' + fmt(a)], ['b = ((a+b) − (a−b))/2 = ' + fmt(b)]]);
+  }
+  else if (has(a) && has(oi)) {
+    const s = sub(oi, a);
+    if (s.v <= 0) throw new Error('Opseg mora biti veći od katete a.');
+    const t = div(mul(a, a), s);
+    if (!(s.v > t.v)) throw new Error('Za zadane a i o nema pravokutnog trokuta.');
+    c = div(add(s, t), ri(2)); b = div(sub(s, t), ri(2));
+    C('Katete iz opsega', [
+      ['b + c = o − a = ' + fmt(s)],
+      ['c² − b² = a²  →  (c − b)(c + b) = a²'],
+      ['c − b = a²/(o − a) = ' + fmt(t)],
+      ['c = ((o − a) + (c − b))/2 = ' + fmt(c)],
+      ['b = ((o − a) − (c − b))/2 = ' + fmt(b)]
+    ]);
+  }
+  else if (has(b) && has(oi)) {
+    const s = sub(oi, b);
+    if (s.v <= 0) throw new Error('Opseg mora biti veći od katete b.');
+    const t = div(mul(b, b), s);
+    if (!(s.v > t.v)) throw new Error('Za zadane b i o nema pravokutnog trokuta.');
+    c = div(add(s, t), ri(2)); a = div(sub(s, t), ri(2));
+    C('Katete iz opsega', [
+      ['a + c = o − b = ' + fmt(s)],
+      ['c² − a² = b²  →  (c − a)(c + a) = b²'],
+      ['c − a = b²/(o − b) = ' + fmt(t)],
+      ['c = ((o − b) + (c − a))/2 = ' + fmt(c)],
+      ['a = ((o − b) − (c − a))/2 = ' + fmt(a)]
+    ]);
+  }
+  else if (has(c) && has(oi)) {
+    const s = sub(oi, c), ab = div(sub(mul(s, s), mul(c, c)), ri(2));
+    const disc = sub(mul(s, s), mul(ri(4), ab));
+    if (!(s.v > 0) || disc.v < 0) throw new Error('Za zadane c i o nema pravokutnog trokuta.');
+    const q = sqrtN(disc);
+    a = div(add(s, q), ri(2)); b = div(sub(s, q), ri(2));
+    C('Katete iz opsega i hipotenuze', [
+      ['a + b = o − c = ' + fmt(s)],
+      ['a² + b² = c²  →  2ab = (a + b)² − c²'],
+      ['ab = ' + fmt(ab)],
+      ['x² − (a + b)x + ab = 0'],
+      ['a = ' + fmt(a)],
+      ['b = ' + fmt(b)]
+    ]);
+  }
+  else throw new Error('Unesi dvije vrijednosti: dvije stranice, stranicu i visinu h, ili o i P (odnosno stranicu i o ili P).');
+
+  if (!(a.v > 0 && b.v > 0 && c.v > 0)) throw new Error('Te vrijednosti ne čine pravokutni trokut.');
+  const alpha = deg(Math.atan2(a.v, b.v)), beta = 90 - alpha;
+  const hc = div(mul(a, b), c), Pm = add(add(a, b), c), S = div(mul(a, b), ri(2));
+  C('Visina na hipotenuzu', [['h = ab/c'], ['h = ' + fmt(a, false) + ' · ' + fmt(b, false) + '/' + fmt(c, false)], ['h = ' + fmt(hc)]]);
+  C('Kutovi', [['tg α = a/b = ' + fmt(a, false) + '/' + fmt(b, false)], ['α = ' + f(alpha, 2) + '°'], ['β = 90° − α = ' + f(beta, 2) + '°']]);
+  C('Opseg', [['o = a + b + c'], ['o = ' + fmt(a, false) + ' + ' + fmt(b, false) + ' + ' + fmt(c, false)], ['o = ' + fmt(Pm)]]);
+  C('Površina', [['P = ab/2'], ['P = ' + fmt(a, false) + ' · ' + fmt(b, false) + '/2'], ['P = ' + fmt(S)]]);
+  const rr = div(sub(add(a, b), c), ri(2)), RR = div(c, ri(2));
+  C('Polumjeri', [['r = (a + b − c)/2 = ' + fmt(rr)], ['R = c/2 = ' + fmt(RR)]]);
+  return {
+    title: 'Pravokutni trokut',
+    sols: [[
+      ['Kateta a', fmt(a)],
+      ['Kateta b', fmt(b)],
+      ['Hipotenuza c', fmt(c)],
+      ['Visina h na hipotenuzu', fmt(hc)],
+      ['Kut α (nasuprot a)', f(alpha, 2) + '°'],
+      ['Kut β (nasuprot b)', f(beta, 2) + '°'],
+      ['Kut γ (pravi kut)', '90°'],
+      ['Opseg o', fmt(Pm)],
+      ['Površina P', fmt(S)],
+      ['Polumjer upisane kružnice r', fmt(rr)],
+      ['Polumjer opisane kružnice R', fmt(RR)]
+    ]],
+    formula: 'Pitagorin poučak: c² = a² + b² · o = a + b + c · P = ab/2 · h = ab/c',
+    sk: {'s-right-a': 'a = ' + fmt(a, false), 's-right-b': 'b = ' + fmt(b, false), 's-right-c': 'c = ' + fmt(c, false),
+         's-right-h': 'h = ' + fmt(hc, false), 's-right-o': 'o = ' + fmt(Pm, false), 's-right-S': 'P = ' + fmt(S, false)}
+  };
+}
+
+/* ================= Pravokutnik ================= */
+function solveRect(){
+  let a = get('rect-a'), b = get('rect-b'), d = get('rect-d'), o = get('rect-o'), S = get('rect-S');
+  const need = 'Za pravokutnik unesi dvije vrijednosti od a, b, d, o i P.';
+  const given = givenList([['a', a], ['b', b], ['d', d], ['o', o], ['P', S]]);
+  if (given.length) C('Zadano', given);
+  if (has(a) && has(b)) {}
+  else if (has(a) && has(d)) {
+    if (d.v <= a.v) throw new Error('Dijagonala mora biti dulja od stranice.');
+    b = sqrtN(sub(mul(d, d), mul(a, a)));
+    C('Druga stranica', [['d² = a² + b²'], ['b² = ' + fmt(d, false) + '² − ' + fmt(a, false) + '²'], ['b² = ' + fmt(mul(b, b), false)], ['b = ' + fmt(b), '| √']]);
+  }
+  else if (has(b) && has(d)) {
+    if (d.v <= b.v) throw new Error('Dijagonala mora biti dulja od stranice.');
+    a = sqrtN(sub(mul(d, d), mul(b, b)));
+    C('Druga stranica', [['d² = a² + b²'], ['a² = ' + fmt(d, false) + '² − ' + fmt(b, false) + '²'], ['a² = ' + fmt(mul(a, a), false)], ['a = ' + fmt(a), '| √']]);
+  }
+  else if (has(a) && has(o)) {
+    b = sub(div(o, ri(2)), a);
+    C('Druga stranica', [['o = 2(a + b)'], [fmt(o, false) + ' = 2(' + fmt(a, false) + ' + b)'], [fmt(div(o, ri(2)), false) + ' = ' + fmt(a, false) + ' + b', '| : 2'], ['b = ' + fmt(b)]]);
+  }
+  else if (has(b) && has(o)) {
+    a = sub(div(o, ri(2)), b);
+    C('Druga stranica', [['o = 2(a + b)'], [fmt(o, false) + ' = 2(a + ' + fmt(b, false) + ')'], [fmt(div(o, ri(2)), false) + ' = a + ' + fmt(b, false), '| : 2'], ['a = ' + fmt(a)]]);
+  }
+  else if (has(a) && has(S)) {
+    b = div(S, a);
+    C('Druga stranica', [['P = a · b'], [fmt(S, false) + ' = ' + fmt(a, false) + ' · b', '| : a'], ['b = ' + fmt(b)]]);
+  }
+  else if (has(b) && has(S)) {
+    a = div(S, b);
+    C('Druga stranica', [['P = a · b'], [fmt(S, false) + ' = a · ' + fmt(b, false), '| : b'], ['a = ' + fmt(a)]]);
+  }
+  else if (has(d) && has(o)) {
+    const s = div(o, ri(2)), p = div(sub(mul(s, s), mul(d, d)), ri(2));
+    const q = sqrtN(sub(mul(s, s), mul(ri(4), p)));
+    a = div(add(s, q), ri(2)); b = div(sub(s, q), ri(2));
+    C('Stranice iz opsega i dijagonale', [
+      ['a + b = o/2 = ' + fmt(s)],
+      ['ab = ((a+b)² − d²)/2 = (' + fmt(s, false) + '² − ' + fmt(d, false) + '²)/2 = ' + fmt(p)],
+      ['x² − (a + b)x + ab = 0'],
+      ['x = ((a+b) ± √((a+b)² − 4ab))/2'],
+      ['a = ' + fmt(a)],
+      ['b = ' + fmt(b)]
+    ]);
+  }
+  else if (has(d) && has(S)) {
+    const u = sqrtN(add(mul(d, d), mul(ri(2), S))), w = sqrtN(sub(mul(d, d), mul(ri(2), S)));
+    a = div(add(u, w), ri(2)); b = div(sub(u, w), ri(2));
+    C('Stranice iz dijagonale i površine', [
+      ['(a + b)² = d² + 2P'], ['(a + b)² = ' + fmt(d, false) + '² + 2 · ' + fmt(S, false)], ['a + b = ' + fmt(u), '| √'],
+      ['(a − b)² = d² − 2P'], ['(a − b)² = ' + fmt(d, false) + '² − 2 · ' + fmt(S, false)], ['a − b = ' + fmt(w), '| √'],
+      ['a = ((a+b) + (a−b))/2 = ' + fmt(a)],
+      ['b = ((a+b) − (a−b))/2 = ' + fmt(b)]
+    ]);
+  }
+  else if (has(o) && has(S)) {
+    const s = div(o, ri(2)), q = sqrtN(sub(mul(s, s), mul(ri(4), S)));
+    a = div(add(s, q), ri(2)); b = div(sub(s, q), ri(2));
+    C('Stranice iz opsega i površine', [
+      ['a + b = o/2 = ' + fmt(s)], ['ab = P = ' + fmt(S, false)],
+      ['x² − (a + b)x + P = 0'], ['x = ((a+b) ± √((a+b)² − 4P))/2'],
+      ['a = ' + fmt(a)], ['b = ' + fmt(b)]
+    ]);
+  }
+  else throw new Error(need);
+  if (!(a.v > 0 && b.v > 0)) throw new Error('Te vrijednosti ne čine pravokutnik.');
+  const dg = sqrtN(add(mul(a, a), mul(b, b))), Pm = mul(ri(2), add(a, b)), S2 = mul(a, b);
+  C('Dijagonala', [['d² = a² + b²'], ['d² = ' + fmt(a, false) + '² + ' + fmt(b, false) + '²'], ['d = ' + fmt(dg), '| √']]);
+  C('Opseg', [['o = 2(a + b)'], ['o = 2 · (' + fmt(a, false) + ' + ' + fmt(b, false) + ')'], ['o = ' + fmt(Pm)]]);
+  C('Površina', [['P = a · b'], ['P = ' + fmt(a, false) + ' · ' + fmt(b, false)], ['P = ' + fmt(S2)]]);
+  return {
+    title: 'Pravokutnik',
+    sols: [[
+      ['Stranica a', fmt(a)],
+      ['Stranica b', fmt(b)],
+      ['Dijagonala d', fmt(dg)],
+      ['Opseg o', fmt(Pm)],
+      ['Površina P', fmt(S2)],
+      ['Kutovi', '90° (×4)']
+    ]],
+    formula: 'd = √(a² + b²) · o = 2(a + b) · P = a·b',
+    sk: {'s-rect-a': 'a = ' + fmt(a, false), 's-rect-b': 'b = ' + fmt(b, false), 's-rect-d': 'd = ' + fmt(dg, false),
+         's-rect-o': 'o = ' + fmt(Pm, false), 's-rect-S': 'P = ' + fmt(S2, false)}
+  };
+}
+
+/* ================= Kvadrat ================= */
+function solveSq(){
+  const a0 = get('sq-a'), d0 = get('sq-d'), o0 = get('sq-o'), P0 = get('sq-P');
+  const S2 = sqrtN(ri(2));
+  const c = [];
+  if (has(a0)) { c.push(a0); C('Zadano', [['a = ' + fmt(a0)]]); }
+  if (has(o0)) { const a = div(o0, ri(4)); c.push(a); C('Iz opsega', [['o = 4a'], [fmt(o0, false) + ' = 4a'], ['a = ' + fmt(o0, false) + '/4', '| : 4'], ['a = ' + fmt(a)]]); }
+  if (has(P0)) { const a = sqrtN(P0); c.push(a); C('Iz površine', [['P = a²'], ['a² = ' + fmt(P0, false), '| √'], ['a = ' + fmt(a)]]); }
+  if (has(d0)) { const a = div(d0, S2); c.push(a); C('Iz dijagonale', [['d = a√2'], ['a = d/√2 = ' + fmt(d0, false) + '/√2 = ' + fmt(a)]]); }
+  if (!c.length) throw new Error('Unesi jednu vrijednost: stranicu a, opseg o, površinu P ili dijagonalu d.');
+  const a = c[0];
+  if (!c.every(x => close(x.v, a.v))) throw new Error('Unesene vrijednosti se ne slažu, provjeri ih.');
+  const o = mul(ri(4), a), S = mul(a, a), d = mul(a, S2);
+  C('Opseg', [['o = 4a'], ['o = 4 · ' + fmt(a, false)], ['o = ' + fmt(o)]]);
+  C('Površina', [['P = a²'], ['P = ' + fmt(a, false) + '²'], ['P = ' + fmt(S)]]);
+  C('Dijagonala', [['d = a√2'], ['d = ' + fmt(a, false) + '√2'], ['d = ' + fmt(d)]]);
+  return {
+    title: 'Kvadrat',
+    sols: [[
+      ['Stranica a', fmt(a)],
+      ['Opseg o', fmt(o)],
+      ['Površina P', fmt(S)],
+      ['Dijagonala d', fmt(d)],
+      ['Kutovi', '90° (×4)']
+    ]],
+    formula: 'o = 4a · P = a² · d = a√2',
+    sk: {'s-sq-a': 'a = ' + fmt(a, false), 's-sq-d': 'd = ' + fmt(d, false), 's-sq-o': 'o = ' + fmt(o, false), 's-sq-S': 'P = ' + fmt(S, false)}
+  };
+}
+
+/* ================= Kvadar ================= */
+function solveBox(){
+  const E = {a: get('box-a'), b: get('box-b'), c: get('box-c')};
+  const DD = get('box-d'), VV = get('box-V'), OO = get('box-O');
+  const need = 'Za kvadar unesi tri vrijednosti, od toga barem jednu duljinu brida.';
+  const letters = ['a', 'b', 'c'];
+  const known = letters.filter(k => has(E[k]));
+  const given = known.map(k => [k + ' = ' + fmt(E[k])]);
+  if (has(DD)) given.push(['d = ' + fmt(DD)]);
+  if (has(VV)) given.push(['V = ' + fmt(VV)]);
+  if (has(OO)) given.push(['O = ' + fmt(OO)]);
+  if (given.length) C('Zadano', given);
+  const sols = [];
+  if (known.length === 3) {
+    sols.push({a: E.a, b: E.b, c: E.c});
+  } else if (known.length === 2) {
+    const [k1, k2] = known, m = letters.find(k => !known.includes(k));
+    const x = E[k1], y = E[k2];
+    let z;
+    if (has(DD)) {
+      const z2 = sub(sub(mul(DD, DD), mul(x, x)), mul(y, y));
+      z = sqrtN(z2);
+      C('Treći brid', [[m + '² = d² − ' + k1 + '² − ' + k2 + '²'], [m + '² = ' + fmt(DD, false) + '² − ' + fmt(x, false) + '² − ' + fmt(y, false) + '²'], [m + '² = ' + fmt(z2)], [m + ' = ' + fmt(z), '| √']]);
+    } else if (has(VV)) {
+      z = div(VV, mul(x, y));
+      C('Treći brid', [[m + ' = V/(' + k1 + '·' + k2 + ')'], [m + ' = ' + fmt(VV, false) + '/(' + fmt(x, false) + ' · ' + fmt(y, false) + ')'], [m + ' = ' + fmt(z)]]);
+    } else if (has(OO)) {
+      z = div(sub(div(OO, ri(2)), mul(x, y)), add(x, y));
+      C('Treći brid', [
+        ['O/2 = ' + k1 + k2 + ' + ' + m + '(' + k1 + ' + ' + k2 + ')'],
+        [m + ' = (O/2 − ' + k1 + '·' + k2 + ')/(' + k1 + ' + ' + k2 + ')'],
+        [m + ' = (' + fmt(div(OO, ri(2)), false) + ' − ' + fmt(mul(x, y), false) + ')/(' + fmt(x, false) + ' + ' + fmt(y, false) + ')'],
+        [m + ' = ' + fmt(z)]
+      ]);
+    } else throw new Error(need);
+    if (!(z.v > 0)) throw new Error('Te vrijednosti ne daju valjan kvadar.');
+    sols.push({[k1]: x, [k2]: y, [m]: z});
+  } else if (known.length === 1) {
+    const k = known[0], x = E[k], others = letters.filter(q => q !== k);
+    const [o1, o2] = others;
+    const cands = [];
+    if (has(VV) && has(OO)) {
+      const p = div(VV, x), s = div(sub(div(OO, ri(2)), p), x);
+      C('Zbroj i umnožak preostalih bridova', [
+        [o1 + '·' + o2 + ' = V/' + k + ' = ' + fmt(VV, false) + '/' + fmt(x, false) + ' = ' + fmt(p)],
+        [o1 + ' + ' + o2 + ' = (O/2 − ' + o1 + '·' + o2 + ')/' + k + ' = (' + fmt(div(OO, ri(2)), false) + ' − ' + fmt(p, false) + ')/' + fmt(x, false) + ' = ' + fmt(s)]
+      ]);
+      cands.push({p, s});
+    } else if (has(VV) && has(DD)) {
+      const p = div(VV, x), s2 = add(sub(mul(DD, DD), mul(x, x)), mul(ri(2), p));
+      C('Zbroj i umnožak preostalih bridova', [
+        [o1 + '·' + o2 + ' = V/' + k + ' = ' + fmt(p)],
+        ['(' + o1 + ' + ' + o2 + ')² = d² − ' + k + '² + 2·' + o1 + '·' + o2 + ' = ' + fmt(s2)],
+        [o1 + ' + ' + o2 + ' = ' + fmt(sqrtN(s2)), '| √']
+      ]);
+      if (s2.v > 0) cands.push({p, s: sqrtN(s2)});
+    } else if (has(OO) && has(DD)) {
+      const t = div(OO, ri(2)), root = sqrtN(add(mul(ri(2), t), mul(DD, DD)));
+      const base = add(t, mul(x, x)), xr = mul(x, root);
+      const pPlus = add(base, xr), pMinus = sub(base, xr);
+      C('Umnožak preostalih bridova', [
+        ['t = O/2 = ' + fmt(t)],
+        [o1 + '·' + o2 + ' = t + ' + k + '² ± ' + k + '√(2t + d²)'],
+        ['√(2t + d²) = √' + fmt(add(mul(ri(2), t), mul(DD, DD)), false) + ' = ' + fmt(root)],
+        [o1 + '·' + o2 + ' = ' + fmt(base, false) + ' ± ' + fmt(xr, false)]
+      ]);
+      cands.push({p: pPlus, s: div(sub(t, pPlus), x)});
+      cands.push({p: pMinus, s: div(sub(t, pMinus), x)});
+    } else throw new Error(need);
+    for (const {p, s} of cands) {
+      if (!(p.v > 0 && s.v > 0)) continue;
+      const disc = sub(mul(s, s), mul(ri(4), p));
+      if (disc.v < -1e-12) continue;
+      const q = sqrtN(disc.v < 0 ? ri(0) : disc);
+      const y = div(add(s, q), ri(2)), z = div(sub(s, q), ri(2));
+      C('Rješenje za ' + o1 + ' i ' + o2, [
+        ['x² − (' + fmt(s) + ')x + ' + fmt(p) + ' = 0'],
+        ['x = (' + fmt(s, false) + ' ± √(' + fmt(disc, false) + '))/2'],
+        [o1 + ' = ' + fmt(y)],
+        [o2 + ' = ' + fmt(z)]
+      ]);
+      if (y.v > 0 && z.v > 0) sols.push({[k]: x, [o1]: y, [o2]: z});
+    }
+    if (!sols.length) throw new Error('Nema rješenja za zadane vrijednosti.');
+  } else throw new Error(need);
+
+  const blocks = sols.map(({a, b, c}) => {
+    const dg = sqrtN(add(add(mul(a, a), mul(b, b)), mul(c, c)));
+    const vol = mul(mul(a, b), c);
+    const ar = mul(ri(2), add(add(mul(a, b), mul(b, c)), mul(c, a)));
+    const edges = mul(ri(4), add(add(a, b), c));
+    return [
+      ['Brid a', fmt(a)],
+      ['Brid b', fmt(b)],
+      ['Brid c', fmt(c)],
+      ['Prostorna dijagonala d', fmt(dg)],
+      ['Obujam V', fmt(vol)],
+      ['Oplošje O', fmt(ar)],
+      ['Zbroj svih bridova', fmt(edges)],
+      ['Dijagonale strana', '√(a²+b²) = ' + fmt(sqrtN(add(mul(a, a), mul(b, b)))) + ' · √(b²+c²) = ' + fmt(sqrtN(add(mul(b, b), mul(c, c)))) + ' · √(a²+c²) = ' + fmt(sqrtN(add(mul(a, a), mul(c, c))))]
+    ];
+  });
+  const s0 = sols[0];
+  const dg0 = sqrtN(add(add(mul(s0.a, s0.a), mul(s0.b, s0.b)), mul(s0.c, s0.c)));
+  const v0 = mul(mul(s0.a, s0.b), s0.c);
+  const o0 = mul(ri(2), add(add(mul(s0.a, s0.b), mul(s0.b, s0.c)), mul(s0.c, s0.a)));
+  C('Prostorna dijagonala', [['d² = a² + b² + c²'], ['d² = ' + fmt(s0.a, false) + '² + ' + fmt(s0.b, false) + '² + ' + fmt(s0.c, false) + '²'], ['d = ' + fmt(dg0), '| √']]);
+  C('Obujam', [['V = a · b · c'], ['V = ' + fmt(s0.a, false) + ' · ' + fmt(s0.b, false) + ' · ' + fmt(s0.c, false)], ['V = ' + fmt(v0)]]);
+  C('Oplošje', [['O = 2(ab + bc + ca)'], ['O = 2(' + fmt(mul(s0.a, s0.b), false) + ' + ' + fmt(mul(s0.b, s0.c), false) + ' + ' + fmt(mul(s0.c, s0.a), false) + ')'], ['O = ' + fmt(o0)]]);
+  return {
+    title: 'Kvadar',
+    sols: blocks,
+    formula: 'd = √(a²+b²+c²) · V = abc · O = 2(ab + bc + ca) · zbroj bridova = 4(a+b+c)',
+    sk: {'s-box-a': 'a = ' + fmt(s0.a, false), 's-box-b': 'b = ' + fmt(s0.b, false), 's-box-c': 'c = ' + fmt(s0.c, false),
+         's-box-d': 'd = ' + fmt(dg0, false), 's-box-V': 'V = ' + fmt(v0, false), 's-box-O': 'O = ' + fmt(o0, false)}
+  };
+}
+
+/* ================= Kocka ================= */
+function solveCube(){
+  const a0 = get('cub-a'), d0 = get('cub-d'), V0 = get('cub-V'), O0 = get('cub-O');
+  const S3 = sqrtN(ri(3));
+  const c = [];
+  if (has(a0)) { c.push(a0); C('Zadano', [['a = ' + fmt(a0)]]); }
+  if (has(d0)) { const a = div(d0, S3); c.push(a); C('Iz prostorne dijagonale', [['d = a√3'], ['a = d/√3 = ' + fmt(d0, false) + '/√3 = ' + fmt(a)]]); }
+  if (has(V0)) { const a = cbrtN(V0); c.push(a); C('Iz obujma', [['V = a³'], ['a = ∛' + fmt(V0, false) + ' = ' + fmt(a)]]); }
+  if (has(O0)) {
+    const a2 = div(O0, ri(6)), a = sqrtN(a2); c.push(a);
+    C('Iz oplošja', [['O = 6a²'], ['a² = O/6 = ' + fmt(a2, false), '| √'], ['a = ' + fmt(a)]]);
+  }
+  if (!c.length) throw new Error('Unesi jednu vrijednost: brid a, dijagonalu d, obujam V ili oplošje O.');
+  const a = c[0];
+  if (!c.every(x => close(x.v, a.v))) throw new Error('Unesene vrijednosti se ne slažu, provjeri ih.');
+  const V = mul(a, mul(a, a)), O = mul(ri(6), mul(a, a)), d = mul(a, S3), E12 = mul(ri(12), a);
+  C('Obujam', [['V = a³'], ['V = ' + fmt(a, false) + '³'], ['V = ' + fmt(V)]]);
+  C('Oplošje', [['O = 6a²'], ['O = 6 · ' + fmt(a, false) + '²'], ['O = ' + fmt(O)]]);
+  C('Prostorna dijagonala', [['d = a√3'], ['d = ' + fmt(a, false) + '√3'], ['d = ' + fmt(d)]]);
+  return {
+    title: 'Kocka',
+    sols: [[
+      ['Brid a', fmt(a)],
+      ['Prostorna dijagonala d', fmt(d)],
+      ['Obujam V', fmt(V)],
+      ['Oplošje O', fmt(O)],
+      ['Zbroj svih bridova', fmt(E12)]
+    ]],
+    formula: 'V = a³ · O = 6a² · d = a√3 · zbroj bridova = 12a',
+    sk: {'s-cub-a': 'a = ' + fmt(a, false), 's-cub-b': 'a = ' + fmt(a, false), 's-cub-d': 'd = ' + fmt(d, false),
+         's-cub-V': 'V = ' + fmt(V, false), 's-cub-O': 'O = ' + fmt(O, false)}
+  };
+}
+
+/* ================= Valjak ================= */
+function solveCyl(){
+  const r0 = get('cyl-r'), d0 = get('cyl-d'), v0 = get('cyl-v'), V0 = get('cyl-V'), M0 = get('cyl-M'), O0 = get('cyl-O');
+  const given = givenList([['r', r0], ['d', d0], ['v', v0], ['V', V0], ['M', M0], ['O', O0]]);
+  if (given.length) C('Zadano', given);
+  const need = 'Za valjak unesi dvije vrijednosti (npr. r i v, d i V, V i M, r i O).';
+  let r = null, v = null;
+  if (has(r0)) r = r0;
+  else if (has(d0)) { r = div(d0, ri(2)); C('Polumjer', [['r = d/2 = ' + fmt(d0, false) + '/2 = ' + fmt(r)]]); }
+  if (has(r)) {
+    if (has(v0)) v = v0;
+    else if (has(V0)) { v = div(V0, mul(PI, mul(r, r))); C('Visina', [['V = πr²v → v = V/(πr²)'], ['v = ' + fmt(v)]]); }
+    else if (has(M0)) { v = div(M0, mul(ri(2), mul(PI, r))); C('Visina', [['M = 2πrv → v = M/(2πr)'], ['v = ' + fmt(v)]]); }
+    else if (has(O0)) { v = sub(div(O0, mul(ri(2), mul(PI, r))), r); C('Visina', [['O = 2πr(r + v) → v = O/(2πr) − r'], ['v = ' + fmt(v)]]); }
+    else throw new Error(need);
+  } else if (has(v0)) {
+    v = v0;
+    if (has(V0)) { r = sqrtN(div(V0, mul(PI, v0))); C('Polumjer', [['V = πr²v → r² = V/(πv)'], ['r = ' + fmt(r), '| √']]); }
+    else if (has(M0)) { r = div(M0, mul(ri(2), mul(PI, v0))); C('Polumjer', [['M = 2πrv → r = M/(2πv)'], ['r = ' + fmt(r)]]); }
+    else if (has(O0)) {
+      const x = (-v0.v + Math.sqrt(v0.v * v0.v + 2 * O0.v / Math.PI)) / 2;
+      r = N.approx(x);
+      C('Polumjer (numerički)', [['O = 2πr² + 2πrv → r² + vr − O/(2π) = 0'], ['r = (−v + √(v² + 2O/π))/2 ≈ ' + f(x)]]);
+    }
+    else throw new Error(need);
+  } else if (has(V0) && has(M0)) {
+    r = div(mul(ri(2), V0), M0);
+    C('Polumjer', [['V/M = r/2 → r = 2V/M = ' + fmt(r)]]);
+    v = div(M0, mul(ri(2), mul(PI, r)));
+    C('Visina', [['v = M/(2πr) = ' + fmt(v)]]);
+  } else throw new Error(need);
+  if (!(r.v > 0 && v.v > 0)) throw new Error('Te vrijednosti ne čine valjak.');
+  const Vv = mul(PI, mul(mul(r, r), v)), Mp = mul(mul(ri(2), PI), mul(r, v));
+  const Oo = add(mul(ri(2), mul(PI, mul(r, r))), Mp), dd = mul(ri(2), r);
+  C('Obujam', [['V = πr²v'], ['V = π · ' + fmt(r, false) + '² · ' + fmt(v, false)], ['V = ' + fmt(Vv)]]);
+  C('Plašt', [['M = 2πrv'], ['M = 2π · ' + fmt(r, false) + ' · ' + fmt(v, false)], ['M = ' + fmt(Mp)]]);
+  C('Oplošje', [['O = 2πr² + 2πrv = M + 2πr²'], ['O = ' + fmt(Oo)]]);
+  return {
+    title: 'Valjak',
+    sols: [[
+      ['Polumjer r', fmt(r)],
+      ['Promjer d', fmt(dd)],
+      ['Visina v', fmt(v)],
+      ['Obujam V', fmt(Vv)],
+      ['Plašt M', fmt(Mp)],
+      ['Oplošje O', fmt(Oo)]
+    ]],
+    formula: 'V = πr²v · M = 2πrv · O = 2πr(r + v)',
+    sk: {'s-cyl-r': 'r = ' + fmt(r, false), 's-cyl-d': 'd = ' + fmt(dd, false), 's-cyl-v': 'v = ' + fmt(v, false),
+         's-cyl-V': 'V = ' + fmt(Vv, false), 's-cyl-M': 'M = ' + fmt(Mp, false), 's-cyl-O': 'O = ' + fmt(Oo, false)}
+  };
+}
+
+/* ================= Kugla ================= */
+function solveSph(){
+  const r0 = get('sph-r'), d0 = get('sph-d'), V0 = get('sph-V'), O0 = get('sph-O');
+  const given = givenList([['r', r0], ['d', d0], ['V', V0], ['O', O0]]);
+  if (given.length) C('Zadano', given);
+  let r = null;
+  if (has(r0)) r = r0;
+  else if (has(d0)) { r = div(d0, ri(2)); C('Polumjer', [['r = d/2 = ' + fmt(d0, false) + '/2 = ' + fmt(r)]]); }
+  else if (has(V0)) {
+    const x = div(mul(ri(3), V0), mul(ri(4), PI));
+    r = cbrtN(x);
+    C('Polumjer', [['V = 4/3 πr³ → r³ = 3V/(4π)'], ['r³ = ' + fmt(x, false)], ['r = ∛' + fmt(x, false) + ' = ' + fmt(r)]]);
+  }
+  else if (has(O0)) {
+    const x = div(O0, mul(ri(4), PI));
+    r = sqrtN(x);
+    C('Polumjer', [['O = 4πr² → r² = O/(4π)'], ['r² = ' + fmt(x, false), '| √'], ['r = ' + fmt(r)]]);
+  }
+  else throw new Error('Unesi jednu vrijednost: r, d, V ili O.');
+  const dd = mul(ri(2), r), Vv = div(mul(ri(4), mul(PI, mul(r, mul(r, r)))), ri(3)), Oo = mul(ri(4), mul(PI, mul(r, r)));
+  C('Obujam', [['V = 4/3 πr³'], ['V = 4/3 · π · ' + fmt(r, false) + '³'], ['V = ' + fmt(Vv)]]);
+  C('Oplošje', [['O = 4πr²'], ['O = 4π · ' + fmt(r, false) + '²'], ['O = ' + fmt(Oo)]]);
+  return {
+    title: 'Kugla',
+    sols: [[
+      ['Polumjer r', fmt(r)],
+      ['Promjer d', fmt(dd)],
+      ['Obujam V', fmt(Vv)],
+      ['Oplošje O', fmt(Oo)]
+    ]],
+    formula: 'd = 2r · V = 4/3 πr³ · O = 4πr²',
+    sk: {'s-sph-r': 'r = ' + fmt(r, false), 's-sph-d': 'd = ' + fmt(dd, false), 's-sph-V': 'V = ' + fmt(Vv, false), 's-sph-O': 'O = ' + fmt(Oo, false)}
+  };
+}
+
+/* ================= Prikaz i upravljanje ================= */
+const MODES = {
+  eq:    {form: 'f-eq',    sk: 'sk-eq',    solve: solveEq},
+  iso:   {form: 'f-iso',   sk: 'sk-iso',   solve: solveIso},
+  right: {form: 'f-right', sk: 'sk-right', solve: solveRight},
+  rect:  {form: 'f-rect',  sk: 'sk-rect',  solve: solveRect},
+  sq:    {form: 'f-sq',    sk: 'sk-sq',    solve: solveSq},
+  box:   {form: 'f-box',   sk: 'sk-box',   solve: solveBox},
+  cub:   {form: 'f-cub',   sk: 'sk-cub',   solve: solveCube},
+  cyl:   {form: 'f-cyl',   sk: 'sk-cyl',   solve: solveCyl},
+  sph:   {form: 'f-sph',   sk: 'sk-sph',   solve: solveSph}
+};
+let lastSteps = null;
+
+function render(res){
+  let html = '<div class="card"><h2>' + res.title + '</h2>';
+  res.sols.forEach((rows, i) => {
+    if (res.sols.length > 1) html += '<h2>Rješenje ' + (i + 1) + '</h2>';
+    html += '<table>' + rows.map(([k, v]) => '<tr><td>' + k + '</td><td>' + v + '</td></tr>').join('') + '</table>';
+  });
+  html += '<div class="formula">' + res.formula + '</div></div>';
+  $('out').innerHTML = html;
+  for (const [id, t] of Object.entries(res.sk || {})) { const el = $(id); if (el) el.textContent = t; }
+}
+
+function resetSketch(){
+  document.querySelectorAll('text[data-sym]').forEach(t => t.textContent = t.dataset.sym);
+}
+
+function showMode(){
+  const m = $('type').value;
+  for (const [k, v] of Object.entries(MODES)) {
+    $(v.form).classList.toggle('hide', k !== m);
+    if (v.sk) $(v.sk).classList.toggle('hide', k !== m);
+  }
+}
+
+function calc(){
+  try {
+    LOG = [];
+    const res = MODES[$('type').value].solve();
+    lastSteps = LOG.slice();
+    $('err').textContent = '';
+    render(res);
+    $('steps-btn').disabled = false;
+  } catch (e) {
+    lastSteps = null;
+    $('steps-btn').disabled = true;
+    $('err').textContent = e.message;
+    $('out').innerHTML = '';
+    resetSketch();
+  }
+}
+
+function clearAll(){
+  document.querySelectorAll('input').forEach(i => i.value = '');
+  $('err').textContent = '';
+  $('out').innerHTML = '';
+  lastSteps = null;
+  $('steps-btn').disabled = true;
+  closeSteps();
+  resetSketch();
+}
+
+function openSteps(){
+  if (!lastSteps) return;
+  $('steps').innerHTML = lastSteps.map(ch =>
+    '<div class="chain"><div class="ct">' + ch.title + '</div>' +
+    ch.lines.map(([e, n = '']) => '<div class="ln"><span>' + e + '</span><span class="nt">' + n + '</span></div>').join('') +
+    '</div>').join('');
+  $('ov').classList.remove('hide');
+  $('closeOv').focus();
+}
+function closeSteps(){ $('ov').classList.add('hide'); }
+
+/* Klik na oznaku u skici fokusira polje */
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-f]');
+  if (g) { const i = $(g.dataset.f); if (i) i.focus(); }
+});
+
+/* Gumbi za znakove: umeću u zadnje aktivno polje */
+let lastIn = null;
+document.addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') lastIn = e.target; });
+document.querySelectorAll('.chip').forEach(b => {
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.addEventListener('click', () => {
+    const i = lastIn && lastIn.offsetParent ? lastIn : document.querySelector('input:not(.hide input)');
+    if (!i) return;
+    const ins = b.dataset.ins;
+    const s = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? s;
+    i.value = i.value.slice(0, s) + ins + i.value.slice(en);
+    i.focus();
+    const pos = s + ins.length;
+    i.setSelectionRange(pos, pos);
+  });
+});
+
+$('type').addEventListener('change', () => { showMode(); clearAll(); });
+$('calc').addEventListener('click', calc);
+$('clear').addEventListener('click', clearAll);
+$('steps-btn').addEventListener('click', openSteps);
+$('closeOv').addEventListener('click', closeSteps);
+$('ov').addEventListener('click', e => { if (e.target === $('ov')) closeSteps(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSteps(); });
+
+/* Service worker: mreža prvo, pa se nova verzija sama instalira */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+showMode();
+</script>
+</body>
+</html>
