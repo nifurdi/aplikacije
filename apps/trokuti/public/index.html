@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Rješavanje trokuta v1.7</title>
+<title>Rješavanje trokuta v1.8</title>
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2433;--mut:#5b6478;--acc:#2563eb;--line:#d9dde7;--err:#dc2626;--tri:rgba(37,99,235,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b202b;--ink:#e8ebf2;--mut:#9aa3b5;--acc:#60a5fa;--line:#2c3443;--err:#f87171;--tri:rgba(96,165,250,.12)}}
@@ -53,7 +53,7 @@ svg.sk{width:100%;max-width:420px;height:auto;display:block;margin:10px auto 0}
 <body>
 <div class="wrap">
   <h1>Rješavanje likova i tijela</h1>
-  <div class="ver">Verzija 1.7</div>
+  <div class="ver">Verzija 1.8</div>
 
   <div class="card">
     <label for="type">Što računaš</label>
@@ -67,6 +67,8 @@ svg.sk{width:100%;max-width:420px;height:auto;display:block;margin:10px auto 0}
       <option value="cub">Kocka</option>
       <option value="cyl">Valjak</option>
       <option value="sph">Kugla</option>
+      <option value="rh">Romb</option>
+      <option value="cone">Stožac</option>
     </select>
 
     <div class="tools">
@@ -313,6 +315,59 @@ svg.sk{width:100%;max-width:420px;height:auto;display:block;margin:10px auto 0}
       <p class="hint">Unesi jednu vrijednost.</p>
     </div>
 
+    <!-- SKICA: romb -->
+    <div id="sk-rh">
+      <p class="hint">Klikni na oznaku u skici (a, d₁, d₂, o, P) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 250" role="img" aria-label="Skica romba">
+        <polygon class="tri" points="180,40 300,125 180,210 60,125"/>
+        <line class="dash" x1="60" y1="125" x2="300" y2="125"/>
+        <line class="dash" x1="180" y1="40" x2="180" y2="210"/>
+        <g class="dim" data-f="rh-a"><text id="s-rh-a" data-sym="a" x="262" y="70">a</text></g>
+        <g class="dim" data-f="rh-d1"><text id="s-rh-d1" data-sym="d₁" x="180" y="142" text-anchor="middle">d₁</text></g>
+        <g class="dim" data-f="rh-d2"><text id="s-rh-d2" data-sym="d₂" x="190" y="62">d₂</text></g>
+        <g class="dim" data-f="rh-o"><text id="s-rh-o" data-sym="o" x="8" y="22">o</text></g>
+        <g class="dim" data-f="rh-S"><text id="s-rh-S" data-sym="P" x="8" y="44">P</text></g>
+      </svg>
+    </div>
+    <div id="f-rh">
+      <div class="row">
+        <div><label for="rh-a">Stranica a</label><input id="rh-a" type="text" inputmode="decimal"></div>
+        <div><label for="rh-d1">Dijagonala d₁</label><input id="rh-d1" type="text" inputmode="decimal"></div>
+        <div><label for="rh-d2">Dijagonala d₂</label><input id="rh-d2" type="text" inputmode="decimal"></div>
+        <div><label for="rh-o">Opseg o</label><input id="rh-o" type="text" inputmode="decimal"></div>
+        <div><label for="rh-S">Površina P</label><input id="rh-S" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Unesi dvije vrijednosti.</p>
+    </div>
+
+    <!-- SKICA: stožac -->
+    <div id="sk-cone">
+      <p class="hint">Klikni na oznaku u skici (r, v, s, M, O, V) i upiši poznatu vrijednost.</p>
+      <svg class="sk" viewBox="0 0 360 260" role="img" aria-label="Skica stošca">
+        <polygon class="tri" points="180,40 90,200 270,200"/>
+        <ellipse class="tri" cx="180" cy="200" rx="90" ry="25"/>
+        <line class="dash" x1="180" y1="40" x2="180" y2="200"/>
+        <g class="dim" data-f="cone-r"><text id="s-cone-r" data-sym="r" x="180" y="250" text-anchor="middle">r</text></g>
+        <g class="dim" data-f="cone-v"><text id="s-cone-v" data-sym="v" x="188" y="125">v</text></g>
+        <g class="dim" data-f="cone-s"><text id="s-cone-s" data-sym="s" x="120" y="110" text-anchor="end">s</text></g>
+        <g class="dim" data-f="cone-M"><text id="s-cone-M" data-sym="M" x="8" y="22">M</text></g>
+        <g class="dim" data-f="cone-O"><text id="s-cone-O" data-sym="O" x="8" y="44">O</text></g>
+        <g class="dim" data-f="cone-V"><text id="s-cone-V" data-sym="V" x="8" y="66">V</text></g>
+      </svg>
+    </div>
+    <div id="f-cone">
+      <div class="row">
+        <div><label for="cone-r">Polumjer r</label><input id="cone-r" type="text" inputmode="decimal"></div>
+        <div><label for="cone-d">Promjer d</label><input id="cone-d" type="text" inputmode="decimal"></div>
+        <div><label for="cone-v">Visina v</label><input id="cone-v" type="text" inputmode="decimal"></div>
+        <div><label for="cone-s">Izvodnica s</label><input id="cone-s" type="text" inputmode="decimal"></div>
+        <div><label for="cone-M">Plašt M</label><input id="cone-M" type="text" inputmode="decimal"></div>
+        <div><label for="cone-O">Oplošje O</label><input id="cone-O" type="text" inputmode="decimal"></div>
+        <div><label for="cone-V">Obujam V</label><input id="cone-V" type="text" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Unesi dvije vrijednosti.</p>
+    </div>
+
     <div class="btns">
       <button id="calc">Izračunaj</button>
       <button id="steps-btn" class="sec" disabled>Prikaži postupak</button>
@@ -322,7 +377,7 @@ svg.sk{width:100%;max-width:420px;height:auto;display:block;margin:10px auto 0}
   </div>
 
   <div id="out"></div>
-  <div class="foot">Rješavanje likova i tijela · v1.7</div>
+  <div class="foot">Rješavanje likova i tijela · v1.8</div>
 </div>
 
 <!-- Prozor s postupkom -->
@@ -1231,6 +1286,125 @@ function solveSph(){
   };
 }
 
+/* ================= Romb ================= */
+function solveRh(){
+  const A0 = get('rh-a'), D1 = get('rh-d1'), D2 = get('rh-d2'), O0 = get('rh-o'), S0 = get('rh-S');
+  const given = givenList([['a', A0], ['d₁', D1], ['d₂', D2], ['o', O0], ['P', S0]]);
+  if (given.length) C('Zadano', given);
+  const need = 'Za romb unesi dvije vrijednosti od a, d₁, d₂, o i P.';
+  let a = A0, d1 = D1, d2 = D2;
+  if (!has(a) && has(O0)) { a = div(O0, ri(4)); C('Stranica iz opsega', [['o = 4a'], ['a = o/4 = ' + fmt(a)]]); }
+  if (has(a) && has(d1) && !has(d2)) {
+    const t = sub(mul(a, a), div(mul(d1, d1), ri(4)));
+    if (!(t.v > 0)) throw new Error('Dijagonala d₁ mora biti kraća od 2a.');
+    d2 = mul(ri(2), sqrtN(t));
+    C('Druga dijagonala', [['(d₁/2)² + (d₂/2)² = a²'], ['(d₂/2)² = a² − (d₁/2)² = ' + fmt(t)], ['(d₂/2)² = ' + fmt(sqrtN(t)), '| √'], ['d₂ = ' + fmt(d2)]]);
+  } else if (has(a) && has(d2) && !has(d1)) {
+    const t = sub(mul(a, a), div(mul(d2, d2), ri(4)));
+    if (!(t.v > 0)) throw new Error('Dijagonala d₂ mora biti kraća od 2a.');
+    d1 = mul(ri(2), sqrtN(t));
+    C('Druga dijagonala', [['(d₁/2)² + (d₂/2)² = a²'], ['(d₁/2)² = a² − (d₂/2)² = ' + fmt(t)], ['(d₁/2)² = ' + fmt(sqrtN(t)), '| √'], ['d₁ = ' + fmt(d1)]]);
+  } else if (has(d1) && has(S0) && !has(d2)) {
+    d2 = div(mul(ri(2), S0), d1);
+    C('Druga dijagonala', [['P = d₁·d₂/2, pa je d₂ = 2P/d₁'], ['d₂ = ' + fmt(d2)]]);
+  } else if (has(d2) && has(S0) && !has(d1)) {
+    d1 = div(mul(ri(2), S0), d2);
+    C('Prva dijagonala', [['P = d₁·d₂/2, pa je d₁ = 2P/d₂'], ['d₁ = ' + fmt(d1)]]);
+  } else if (has(a) && has(S0) && !has(d1)) {
+    const a2 = mul(a, a);
+    if (!(sub(a2, S0).v > 0)) throw new Error('Za zadane a i P nema romba.');
+    const p = sqrtN(add(a2, S0)), q = sqrtN(sub(a2, S0));
+    d1 = add(p, q); d2 = sub(p, q);
+    C('Dijagonale iz stranice i površine', [
+      ['d₁ · d₂ = 2P, d₁² + d₂² = 4a²'],
+      ['(d₁ + d₂)/2 = √(a² + P) = ' + fmt(p)],
+      ['(d₁ − d₂)/2 = √(a² − P) = ' + fmt(q)],
+      ['d₁ = ' + fmt(d1)],
+      ['d₂ = ' + fmt(d2)]
+    ]);
+  } else if (!has(d1) || !has(d2)) throw new Error(need);
+  if (!has(a)) {
+    a = sqrtN(div(add(mul(d1, d1), mul(d2, d2)), ri(4)));
+    C('Stranica', [['a² = (d₁/2)² + (d₂/2)²'], ['a = ' + fmt(a), '| √']]);
+  }
+  if (!(a.v > 0 && d1.v > 0 && d2.v > 0)) throw new Error('Te vrijednosti ne čine romb.');
+  const o = mul(ri(4), a), S = div(mul(d1, d2), ri(2));
+  C('Opseg', [['o = 4a'], ['o = 4 · ' + fmt(a, false)], ['o = ' + fmt(o)]]);
+  C('Površina', [['P = d₁·d₂/2'], ['P = ' + fmt(d1, false) + ' · ' + fmt(d2, false) + '/2'], ['P = ' + fmt(S)]]);
+  return {
+    title: 'Romb',
+    sols: [[
+      ['Stranica a', fmt(a)],
+      ['Dijagonala d₁', fmt(d1)],
+      ['Dijagonala d₂', fmt(d2)],
+      ['Opseg o', fmt(o)],
+      ['Površina P', fmt(S)]
+    ]],
+    formula: 'o = 4a · P = d₁·d₂/2 · a² = (d₁/2)² + (d₂/2)²',
+    sk: {'s-rh-a': 'a = ' + fmt(a, false), 's-rh-d1': 'd₁ = ' + fmt(d1, false), 's-rh-d2': 'd₂ = ' + fmt(d2, false),
+         's-rh-o': 'o = ' + fmt(o, false), 's-rh-S': 'P = ' + fmt(S, false)}
+  };
+}
+
+/* ================= Stožac ================= */
+function solveCone(){
+  const r0 = get('cone-r'), d0 = get('cone-d'), v0 = get('cone-v'), s0 = get('cone-s'), M0 = get('cone-M'), O0 = get('cone-O'), V0 = get('cone-V');
+  const given = givenList([['r', r0], ['d', d0], ['v', v0], ['s', s0], ['M', M0], ['O', O0], ['V', V0]]);
+  if (given.length) C('Zadano', given);
+  const need = 'Za stožac unesi dvije vrijednosti (npr. r i v, r i s, v i s, s i M ili r i O).';
+  let r = null, v = null, s = null;
+  if (has(r0)) r = r0;
+  else if (has(d0)) { r = div(d0, ri(2)); C('Polumjer', [['r = d/2 = ' + fmt(r)]]); }
+  else if (has(v0) && has(s0)) { r = sqrtN(sub(mul(s0, s0), mul(v0, v0))); C('Polumjer', [['r² = s² − v²'], ['r = ' + fmt(r), '| √']]); }
+  else if (has(s0) && has(M0)) { r = div(M0, mul(PI, s0)); C('Polumjer', [['M = πrs → r = M/(πs)'], ['r = ' + fmt(r)]]); }
+  else if (has(v0) && has(V0)) { r = sqrtN(div(mul(ri(3), V0), mul(PI, v0))); C('Polumjer', [['V = πr²v/3 → r² = 3V/(πv)'], ['r = ' + fmt(r), '| √']]); }
+  else if (has(s0) && has(O0)) {
+    const x = (-s0.v + Math.sqrt(s0.v * s0.v + 4 * O0.v / Math.PI)) / 2;
+    r = N.approx(x);
+    C('Polumjer (numerički)', [['O = πr² + πrs → r² + sr − O/π = 0'], ['r = (−s + √(s² + 4O/π))/2 ≈ ' + f(x)]]);
+  }
+  else throw new Error(need);
+
+  if (has(v0)) v = v0;
+  else if (has(s0)) { v = sqrtN(sub(mul(s0, s0), mul(r, r))); C('Visina', [['v² = s² − r²'], ['v = ' + fmt(v), '| √']]); }
+  else if (has(V0)) { v = div(mul(ri(3), V0), mul(PI, mul(r, r))); C('Visina', [['V = πr²v/3 → v = 3V/(πr²)'], ['v = ' + fmt(v)]]); }
+  else if (has(M0)) {
+    s = div(M0, mul(PI, r));
+    v = sqrtN(sub(mul(s, s), mul(r, r)));
+    C('Visina', [['M = πrs → s = M/(πr) = ' + fmt(s)], ['v² = s² − r²'], ['v = ' + fmt(v), '| √']]);
+  }
+  else if (has(O0)) {
+    s = sub(div(O0, mul(PI, r)), r);
+    v = sqrtN(sub(mul(s, s), mul(r, r)));
+    C('Visina', [['O = πr(r + s) → s = O/(πr) − r = ' + fmt(s)], ['v² = s² − r²'], ['v = ' + fmt(v), '| √']]);
+  }
+  else throw new Error(need);
+  if (!(r.v > 0 && v.v > 0)) throw new Error('Te vrijednosti ne čine stožac.');
+  if (!s) {
+    s = sqrtN(add(mul(r, r), mul(v, v)));
+    C('Izvodnica', [['s² = r² + v²'], ['s = ' + fmt(s), '| √']]);
+  }
+  const M = mul(PI, mul(r, s)), Oo = mul(PI, mul(r, add(r, s))), Vv = div(mul(PI, mul(mul(r, r), v)), ri(3)), dd = mul(ri(2), r);
+  C('Plašt', [['M = πrs'], ['M = π · ' + fmt(r, false) + ' · ' + fmt(s, false)], ['M = ' + fmt(M)]]);
+  C('Oplošje', [['O = πr(r + s)'], ['O = π · ' + fmt(r, false) + ' · (' + fmt(r, false) + ' + ' + fmt(s, false) + ')'], ['O = ' + fmt(Oo)]]);
+  C('Obujam', [['V = πr²v/3'], ['V = π · ' + fmt(r, false) + '² · ' + fmt(v, false) + '/3'], ['V = ' + fmt(Vv)]]);
+  return {
+    title: 'Stožac',
+    sols: [[
+      ['Polumjer r', fmt(r)],
+      ['Promjer d', fmt(dd)],
+      ['Visina v', fmt(v)],
+      ['Izvodnica s', fmt(s)],
+      ['Plašt M', fmt(M)],
+      ['Oplošje O', fmt(Oo)],
+      ['Obujam V', fmt(Vv)]
+    ]],
+    formula: 's = √(r²+v²) · M = πrs · O = πr(r + s) · V = πr²v/3',
+    sk: {'s-cone-r': 'r = ' + fmt(r, false), 's-cone-v': 'v = ' + fmt(v, false), 's-cone-s': 's = ' + fmt(s, false),
+         's-cone-M': 'M = ' + fmt(M, false), 's-cone-O': 'O = ' + fmt(Oo, false), 's-cone-V': 'V = ' + fmt(Vv, false)}
+  };
+}
+
 /* ================= Prikaz i upravljanje ================= */
 const MODES = {
   eq:    {form: 'f-eq',    sk: 'sk-eq',    solve: solveEq},
@@ -1241,7 +1415,9 @@ const MODES = {
   box:   {form: 'f-box',   sk: 'sk-box',   solve: solveBox},
   cub:   {form: 'f-cub',   sk: 'sk-cub',   solve: solveCube},
   cyl:   {form: 'f-cyl',   sk: 'sk-cyl',   solve: solveCyl},
-  sph:   {form: 'f-sph',   sk: 'sk-sph',   solve: solveSph}
+  sph:   {form: 'f-sph',   sk: 'sk-sph',   solve: solveSph},
+  rh:    {form: 'f-rh',    sk: 'sk-rh',    solve: solveRh},
+  cone:  {form: 'f-cone',  sk: 'sk-cone',  solve: solveCone}
 };
 let lastSteps = null;
 
