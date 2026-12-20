@@ -7,12 +7,27 @@ android {
     namespace = "hr.nifurdi.printerhub"
     compileSdk = 34
 
+    signingConfigs {
+        create("shared") {
+            storeFile = file("../keystore/printerhub.jks")
+            storePassword = "printerhub"
+            keyAlias = "printerhub"
+            keyPassword = "printerhub"
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("shared")
+        }
+    }
+
     defaultConfig {
         applicationId = "hr.nifurdi.printerhub"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     compileOptions {

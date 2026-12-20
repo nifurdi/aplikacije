@@ -46,7 +46,8 @@ class MainActivity : Activity() {
         root.addView(TextView(this).apply { text = "Printer Hub"; textSize = 26f })
         root.addView(info)
         root.addView(Button(this).apply { text = "Odaberi datoteku"; setOnClickListener { pickFile() } })
-        root.addView(Button(this).apply { text = "Ispiši"; setOnClickListener { printPicked() } })
+        root.addView(Button(this).apply { text = "Ispiši (WiFi pisač)"; setOnClickListener { printPicked() } })
+        root.addView(Button(this).apply { text = "Ispiši na USB pisač (kabel)"; setOnClickListener { printUsb() } })
         setContentView(root)
         handleIntent(intent)
     }
@@ -114,6 +115,21 @@ class MainActivity : Activity() {
             FilePrintAdapter(this, uri, name, mime),
             PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build(),
         )
+    }
+
+    private fun printUsb() {
+        val uri = pickedUri
+        if (uri == null) {
+            toast("Najprije odaberi datoteku.")
+            return
+        }
+        val name = displayName(uri)
+        val mime = mimeOf(uri, name)
+        if (!(mime == "application/pdf" || mime.startsWith("image/") || mime == "text/plain")) {
+            toast("Format nije podržan. Ispis: PDF, slika ili TXT.")
+            return
+        }
+        UsbPrinting.print(this, uri, mime)
     }
 
     private fun mimeOf(uri: Uri, name: String): String {
