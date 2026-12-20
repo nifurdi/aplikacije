@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BookNik v1.2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root{--bg:#f4f1ea;--ink:#2b2622;--acc:#8b3a2b;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--ink);color:#fff;padding:14px 18px;display:flex;align-items:baseline;gap:10px}
+  header h1{margin:0;font-size:22px}
+  .ver{opacity:.7;font-size:13px}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}
+  button,.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px;cursor:pointer;display:inline-block}
+  button.sec{background:#6b625a}
+  button:disabled{opacity:.35;cursor:default}
+  #camBox{background:#000;border-radius:10px;padding:8px;margin-bottom:12px}
+  #video{width:100%;border-radius:6px;display:block}
+  .card{background:var(--card);border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  input,select{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin-bottom:8px;background:#fff}
+  .opt{display:flex;align-items:center;gap:6px;font-size:15px;width:auto;margin:0}
+  .opt input{width:auto;margin:0}
+  #pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .pg{background:#fff;border-radius:8px;padding:6px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .pg img{width:100%;height:150px;object-fit:contain;background:#eee;border-radius:4px}
+  .pg .num{font-size:12px;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pg .ops{display:flex;gap:4px;justify-content:center}
+  .pg .ops button{padding:4px 8px;font-size:13px}
+  .pg .tx{font-size:11px;color:#2a7a3a}
+  .empty{color:#777;text-align:center;padding:16px 0}
+  #status{font-size:14px;color:#555;min-height:20px;margin-top:4px}
+  #editor{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:10;padding:10px}
+  #editor[hidden]{display:none!important}
+  .ebox{text-align:center;color:#fff}
+  .hint{font-size:14px;margin:4px 0 10px}
+  #stage{position:relative;display:inline-block;touch-action:none;user-select:none}
+  #eimg{display:block;max-width:92vw;max-height:66vh}
+  #poly{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  #poly polygon{fill:rgba(139,58,43,.2);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+  .pt{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#8b3a2b;border:3px solid #fff;touch-action:none;cursor:grab}
+</style>
+</head>
+<body>
+<header><h1>BookNik</h1><span class="ver">v1.2</span></header>
+<main>
+  <div class="bar">
+    <button id="btnCam">📷 Kamera</button>
+    <label class="btn" for="camIn">📸 Kamera telefona</label>
+    <label class="btn" for="fileIn">📁 Dodaj datoteke</label>
+    <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fileIn" accept="image/*,application/pdf" multiple hidden>
+  </div>
+
+  <div id="camBox" hidden>
+    <video id="video" autoplay playsinline muted></video>
+    <div class="bar" style="margin:8px 0 0">
+      <button id="btnShot">📸 Snimi stranicu</button>
+      <button class="sec" id="btnCamOff">Zatvori kameru</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <input id="title" placeholder="Naslov knjige (opcionalno)">
+    <input id="author" placeholder="Autor (opcionalno)">
+    <div class="bar">
+      <select id="size" style="width:auto;margin:0">
+        <option value="a4">A4</option>
+        <option value="letter">Letter</option>
+      </select>
+      <label class="opt"><input type="checkbox" id="scan" checked> Izgled skenera</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="pages"></div>
+    <p id="count" class="empty"></p>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <button class="sec" id="btnOcr">🔤 Prepoznaj tekst (OCR)</button>
+      <select id="wordMode" style="width:auto;margin:0">
+        <option value="images">Word: slike stranica</option>
+        <option value="text">Word: uredivi tekst</option>
+      </select>
+    </div>
+    <div class="bar" style="margin:0">
+      <button id="btnPdf">⬇ Izvezi PDF</button>
+      <button id="btnWord">⬇ Izvezi Word</button>
+      <button class="sec" id="btnClear">Obriši sve</button>
+    </div>
+  </div>
+  <div id="status"></div>
+</main>
+
+<div id="editor" hidden>
+  <div class="ebox">
+    <p class="hint">Povuci četiri kuta na rub papira, pa pritisni Primijeni.</p>
+    <div id="stage">
+      <img id="eimg" alt="">
+      <svg id="poly" viewBox="0 0 1 1" preserveAspectRatio="none"><polygon points=""/></svg>
+      <div class="pt" data-i="0"></div><div class="pt" data-i="1"></div>
+      <div class="pt" data-i="2"></div><div class="pt" data-i="3"></div>
+    </div>
+    <div class="bar" style="justify-content:center;margin:12px 0 0">
+      <button class="sec" id="eAuto">Auto</button>
+      <button id="eOk">Primijeni</button>
+      <button class="sec" id="eCancel">Odustani</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="cv" hidden></canvas>
+
+<script>
+const APP_VERSION = '1.2';
+let pages = [];        // { orig (dataURL), corners [[x,y]x4 TL,TR,BR,BL normalised], data (dataURL), w, h, name, text }
+let stream = null;
+let ocrWorker = null;
+let editing = -1, ecorners = null, dragI = -1;
+
+const $ = id => document.getElementById(id);
+const say = t => { $('status').textContent = t; };
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const scanMode = () => $('scan').checked;
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+/* ================= image helpers ================= */
+function loadImg(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error('Ne mogu učitati sliku.'));
+    i.src = src;
+  });
+}
+
+async function decode(url) {
+  const im = await loadImg(url);
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth;
+  c.height = im.naturalHeight;
+  c.getContext('2d').drawImage(im, 0, 0);
+  return c;
+}
+
+function canvasFrom(src, maxSide) {
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+  const k = Math.min(1, maxSide / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k));
+  c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+
+function imageFileToCanvas(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      resolve(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Ne mogu otvoriti: ' + file.name)); };
+    img.src = url;
+  });
+}
+
+/* ================= automatic page detection ================= */
+function defaultCorners() {
+  return [[0.03, 0.03], [0.97, 0.03], [0.97, 0.97], [0.03, 0.97]];
+}
+
+// Paper is usually the brightest large region: Otsu threshold, then take the extreme bright pixels as corners
+function autoCorners(cv) {
+  const k = Math.min(1, 240 / Math.max(cv.width, cv.height));
+  const w = Math.max(2, Math.round(cv.width * k)), h = Math.max(2, Math.round(cv.height * k));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(cv, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data;
+  const lum = new Uint8Array(w * h);
+  const hist = new Array(256).fill(0);
+  for (let i = 0, j = 0; i < w * h; i++, j += 4) {
+    const L = Math.round(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]);
+    lum[i] = L; hist[L]++;
+  }
+  const total = w * h;
+  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+  let sumB = 0, wB = 0, best = -1, thr = 128;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB, mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) * (mB - mF);
+    if (between > best) { best = between; thr = t; }
+  }
+  let tl = null, tr = null, br = null, bl = null, cnt = 0;
+  let minS = 1e9, maxS = -1e9, minD = 1e9, maxD = -1e9;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (lum[y * w + x] <= thr) continue;
+    cnt++;
+    const s = x + y, dd = x - y;
+    if (s < minS) { minS = s; tl = [x, y]; }
+    if (s > maxS) { maxS = s; br = [x, y]; }
+    if (dd > maxD) { maxD = dd; tr = [x, y]; }
+    if (dd < minD) { minD = dd; bl = [x, y]; }
+  }
+  const frac = cnt / total;
+  if (!tl || frac < 0.15 || frac > 0.95) return defaultCorners();
+  return [tl, tr, br, bl].map(([x, y]) => [x / w, y / h]);
+}
+
+/* ================= perspective correction ================= */
+function solve(A, b) {
+  const n = b.length;
+  const M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const pv = M[c][c];
+    if (Math.abs(pv) < 1e-12) continue;
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / pv;
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  return M.map((r, i) => (Math.abs(r[i]) < 1e-12 ? 0 : r[n] / r[i]));
+}
+
+// Homography that maps points `from` onto points `to` (4 pairs)
+function homography(from, to) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = from[i], [u, v] = to[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  return [...solve(A, b), 1];
+}
+
+function warp(src, corners) {
+  const W0 = src.width, H0 = src.height;
+  const P = corners.map(([x, y]) => [x * W0, y * H0]);
+  const [tl, tr, br, bl] = P;
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const outW = Math.max(10, Math.round(Math.max(dist(tl, tr), dist(bl, br))));
+  const outH = Math.max(10, Math.round(Math.max(dist(tl, bl), dist(tr, br))));
+  const H = homography([[0, 0], [outW - 1, 0], [outW - 1, outH - 1], [0, outH - 1]], P);
+  const sd = src.getContext('2d').getImageData(0, 0, W0, H0).data;
+  const out = document.createElement('canvas');
+  out.width = outW; out.height = outH;
+  const octx = out.getContext('2d');
+  const od = octx.createImageData(outW, outH);
+  for (let v = 0; v < outH; v++) for (let u = 0; u < outW; u++) {
+    const den = H[6] * u + H[7] * v + 1;
+    let sx = Math.round((H[0] * u + H[1] * v + H[2]) / den);
+    let sy = Math.round((H[3] * u + H[4] * v + H[5]) / den);
+    sx = Math.min(W0 - 1, Math.max(0, sx));
+    sy = Math.min(H0 - 1, Math.max(0, sy));
+    const si = (sy * W0 + sx) * 4, oi = (v * outW + u) * 4;
+    od.data[oi] = sd[si]; od.data[oi + 1] = sd[si + 1]; od.data[oi + 2] = sd[si + 2]; od.data[oi + 3] = 255;
+  }
+  octx.putImageData(od, 0, 0);
+  return out;
+}
+
+/* ================= scanner look ================= */
+// Divides by the local paper brightness: removes shadows and uneven light, gives grey paper and dark text
+function scanFilter(cv) {
+  const w = cv.width, h = cv.height;
+  const ctx = cv.getContext('2d');
+  const id = ctx.getImageData(0, 0, w, h);
+  const d = id.data;
+  const g = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < w * h; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+
+  const B = Math.max(8, Math.round(Math.min(w, h) / 40));
+  const bw = Math.max(2, Math.ceil(w / B)), bh = Math.max(2, Math.ceil(h / B));
+  const bg = new Float32Array(bw * bh);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+    let m = 1;
+    for (let y = by * B; y < Math.min(h, (by + 1) * B); y++)
+      for (let x = bx * B; x < Math.min(w, (bx + 1) * B); x++) {
+        const v = g[y * w + x]; if (v > m) m = v;
+      }
+    bg[by * bw + bx] = m;
+  }
+
+  const out = ctx.createImageData(w, h);
+  const od = out.data;
+  for (let y = 0; y < h; y++) {
+    const fy = Math.min(bh - 1.001, y / B), y0 = Math.floor(fy), ty = fy - y0;
+    for (let x = 0; x < w; x++) {
+      const fx = Math.min(bw - 1.001, x / B), x0 = Math.floor(fx), tx = fx - x0;
+      const b00 = bg[y0 * bw + x0], b10 = bg[y0 * bw + x0 + 1];
+      const b01 = bg[(y0 + 1) * bw + x0], b11 = bg[(y0 + 1) * bw + x0 + 1];
+      const b = (b00 * (1 - tx) + b10 * tx) * (1 - ty) + (b01 * (1 - tx) + b11 * tx) * ty;
+      const v = Math.min(1, (g[y * w + x] / b) * 1.05);
+      const c = Math.round(255 * Math.pow(v, 1.25));
+      const oi = (y * w + x) * 4;
+      od[oi] = od[oi + 1] = od[oi + 2] = c;
+      od[oi + 3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  return cv;
+}
+
+/* ================= pages ================= */
+async function processPage(p) {
+  const src = await decode(p.orig);
+  const cv = warp(src, p.corners);
+  if (scanMode()) scanFilter(cv);
+  p.data = cv.toDataURL('image/jpeg', 0.9);
+  p.w = cv.width;
+  p.h = cv.height;
+  p.text = null;   // OCR text belongs to the previous processing
+}
+
+async function addCanvas(cv, name) {
+  const o = canvasFrom(cv, 1800);
+  const p = {
+    orig: o.toDataURL('image/jpeg', 0.9),
+    corners: autoCorners(o),
+    name, data: null, w: 0, h: 0, text: null
+  };
+  await processPage(p);
+  pages.push(p);
+}
+
+async function addPdf(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  for (let i = 1; i <= pdf.numPages; i++) {
+    say(`${file.name}: stranica ${i} / ${pdf.numPages}…`);
+    const page = await pdf.getPage(i);
+    const vp = page.getViewport({ scale: 2 });
+    const c = document.createElement('canvas');
+    c.width = Math.round(vp.width);
+    c.height = Math.round(vp.height);
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    await addCanvas(c, `${file.name} – ${i}`);
+  }
+}
+
+/* ================= input: files ================= */
+$('fileIn').addEventListener('change', async e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  for (const f of files) {
+    try {
+      say(`Obrađujem: ${f.name}…`);
+      if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) await addPdf(f);
+      else if (f.type.startsWith('image/')) await addCanvas(await imageFileToCanvas(f), f.name);
+      else say(`Format nije podržan: ${f.name} (podržano: JPG, PNG, WEBP, GIF, PDF)`);
+    } catch (err) { say(err.message); }
+  }
+  render();
+  if (files.length) say(`Gotovo. Ukupno stranica: ${pages.length}`);
+});
+
+$('camIn').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    say('Obrađujem fotografiju…');
+    await addCanvas(await imageFileToCanvas(f), 'Snimka ' + (pages.length + 1));
+    render();
+    say('Stranica dodana. Ukupno stranica: ' + pages.length);
+  } catch (err) { say(err.message); }
+});
+
+/* ================= input: camera ================= */
+async function openCam() {
+  if (stream) return;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } }, audio: false
+    });
+    $('video').srcObject = stream;
+    $('camBox').hidden = false;
+    say('Kamera je uključena. Poravnaj stranicu i pritisni "Snimi stranicu".');
+  } catch (err) {
+    say('Kamera nije dostupna. Provjeri dozvolu ili koristi "Kamera telefona" (radi i bez HTTPS-a).');
+  }
+}
+
+function closeCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('video').srcObject = null;
+  $('camBox').hidden = true;
+}
+
+$('btnCam').onclick = openCam;
+$('btnCamOff').onclick = closeCam;
+
+$('btnShot').onclick = async () => {
+  const v = $('video');
+  if (!v.videoWidth) { say('Kamera još nije spremna.'); return; }
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  say('Obrađujem stranicu…');
+  await addCanvas(c, 'Snimka ' + (pages.length + 1));
+  render();
+  say('Stranica snimljena. Ukupno stranica: ' + pages.length);
+};
+
+/* ================= page list ================= */
+function makeBtn(label, fn, disabled) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = fn;
+  b.disabled = !!disabled;
+  return b;
+}
+
+function move(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= pages.length) return;
+  [pages[i], pages[j]] = [pages[j], pages[i]];
+  render();
+}
+
+function removePage(i) {
+  pages.splice(i, 1);
+  render();
+}
+
+function render() {
+  const box = $('pages');
+  box.innerHTML = '';
+  pages.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'pg';
+    const img = document.createElement('img');
+    img.src = p.data;
+    img.alt = '';
+    const num = document.createElement('div');
+    num.className = 'num';
+    num.textContent = (i + 1) + '. ' + (p.name || '');
+    card.append(img, num);
+    if (p.text) {
+      const t = document.createElement('div');
+      t.className = 'tx';
+      t.textContent = 'tekst prepoznat ✓';
+      card.append(t);
+    }
+    const ops = document.createElement('div');
+    ops.className = 'ops';
+    ops.append(
+      makeBtn('↑', () => move(i, -1), i === 0),
+      makeBtn('↓', () => move(i, 1), i === pages.length - 1),
+      makeBtn('✎', () => openEditor(i)),
+      makeBtn('✕', () => removePage(i))
+    );
+    card.append(ops);
+    box.append(card);
+  });
+  $('count').textContent = pages.length
+    ? `Stranica u knjizi: ${pages.length}`
+    : 'Nema stranica. Snimi kamerom ili dodaj datoteke.';
+  $('count').className = pages.length ? '' : 'empty';
+}
+
+/* ================= corner editor ================= */
+function drawHandles() {
+  document.querySelectorAll('.pt').forEach(el => {
+    const [x, y] = ecorners[+el.dataset.i];
+    el.style.left = (x * 100) + '%';
+    el.style.top = (y * 100) + '%';
+  });
+  $('poly').firstElementChild.setAttribute('points', ecorners.map(c => c.join(',')).join(' '));
+}
+
+function openEditor(i) {
+  editing = i;
+  ecorners = pages[i].corners.map(c => c.slice());
+  $('eimg').src = pages[i].orig;
+  $('editor').hidden = false;
+  drawHandles();
+}
+
+function closeEditor() {
+  $('editor').hidden = true;
+  editing = -1;
+}
+
+document.querySelectorAll('.pt').forEach(el => {
+  el.addEventListener('pointerdown', e => { dragI = +el.dataset.i; e.preventDefault(); });
+});
+window.addEventListener('pointermove', e => {
+  if (dragI < 0 || !ecorners) return;
+  const r = $('stage').getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  ecorners[dragI] = [x, y];
+  drawHandles();
+});
+window.addEventListener('pointerup', () => { dragI = -1; });
+
+$('eCancel').onclick = closeEditor;
+$('eAuto').onclick = async () => {
+  const cv = await decode($('eimg').src);
+  ecorners = autoCorners(cv);
+  drawHandles();
+};
+$('eOk').onclick = async () => {
+  if (editing < 0) return;
+  const p = pages[editing];
+  p.corners = ecorners.map(c => c.slice());
+  closeEditor();
+  say('Obrađujem stranicu…');
+  await processPage(p);
+  render();
+  say('Stranica je ispravljena.');
+};
+
+/* ================= scanner look switch ================= */
+$('scan').onchange = async () => {
+  say('Primjenjujem izgled skenera…');
+  for (const p of pages) await processPage(p);
+  render();
+  say('Gotovo.');
+};
+
+/* ================= OCR ================= */
+async function getOcr() {
+  if (!ocrWorker) {
+    if (!window.Tesseract) throw new Error('OCR biblioteka se nije učitala (provjeri internet).');
+    ocrWorker = await Tesseract.createWorker('hrv+eng');
+  }
+  return ocrWorker;
+}
+
+$('btnOcr').onclick = async () => {
+  if (!pages.length) { say('Nema stranica.'); return; }
+  try {
+    const w = await getOcr();
+    for (let i = 0; i < pages.length; i++) {
+      say(`OCR: stranica ${i + 1} / ${pages.length}…`);
+      const r = await w.recognize(pages[i].data);
+      pages[i].text = r.data.text.trim();
+    }
+    $('wordMode').value = 'text';
+    say('Tekst je prepoznat. Word će sada imati uredivi tekst.');
+  } catch (e) { say(e.message); }
+  render();
+};
+
+/* ================= export: PDF ================= */
+function titlePage(fmt, title, author) {
+  const [mmW, mmH] = fmt === 'a4' ? [210, 297] : [215.9, 279.4];
+  const k = 8;
+  const c = document.createElement('canvas');
+  c.width = mmW * k;
+  c.height = mmH * k;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#2b2622';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = `bold ${12 * k}px Georgia, serif`;
+  g.fillText(title, c.width / 2, c.height / 2 - 8 * k, c.width - 30 * k);
+  if (author) {
+    g.font = `${6 * k}px Georgia, serif`;
+    g.fillText(author, c.width / 2, c.height / 2 + 10 * k, c.width - 30 * k);
+  }
+  return { data: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height };
+}
+
+function bookPages() {
+  const title = $('title').value.trim();
+  if (!title) return pages;
+  return [titlePage($('size').value, title, $('author').value.trim()), ...pages];
+}
+
+function fileBase() {
+  return ($('title').value.trim() || 'BookNik-knjiga').replace(/[\\/:*?"<>|]+/g, '_');
+}
+
+$('btnPdf').onclick = () => {
+  if (!pages.length) { say('Nema stranica za izvoz.'); return; }
+  if (!window.jspdf) { say('PDF biblioteka se nije učitala (provjeri internet).'); return; }
+  const fmt = $('size').value;
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: fmt, orientation: 'portrait' });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const m = 8;
+  bookPages().forEach((p, i) => {
+    if (i > 0) doc.addPage(fmt, 'portrait');
+    const r = Math.min((W - 2 * m) / p.w, (H - 2 * m) / p.h);
+    const w = p.w * r, h = p.h * r;
+    doc.addImage(p.data, 'JPEG', (W - w) / 2, (H - h) / 2, w, h);
+  });
+  doc.save(fileBase() + '.pdf');
+  say('PDF je izvezen.');
+};
+
+/* ================= export: Word ================= */
+function textBlocks(t) {
+  return t.split(/\n\s*\n/).map(par => {
+    const line = par
+      .replace(/(\p{L})-\s*\n\s*(\p{L})/gu, '$1$2')
+      .replace(/\s*\n\s*/g, ' ')
+      .trim();
+    if (!line) return '';
+    if (line.length < 50 && line === line.toLocaleUpperCase('hr') && /\p{L}/u.test(line)) return `<h2>${esc(line)}</h2>`;
+    return `<p class="body">${esc(line)}</p>`;
+  }).join('');
+}
+
+function imgPara(p, maxW, maxH, brk) {
+  const ratio = p.w / p.h;
+  let w = maxW, h = maxW / ratio;
+  if (h > maxH) { h = maxH; w = maxH * ratio; }
+  return `<p class="img" style="${brk ? 'page-break-before:always;' : ''}"><img src="${p.data}" style="width:${w.toFixed(2)}cm;height:${h.toFixed(2)}cm"></p>`;
+}
+
+$('btnWord').onclick = () => {
+  if (!pages.length) { say('Nema stranica za izvoz.'); return; }
+  const textMode = $('wordMode').value === 'text';
+  if (textMode && !pages.some(p => p.text)) { say('Prvo pokreni OCR, pa izvezi Word s tekstom.'); return; }
+  const isA4 = $('size').value === 'a4';
+  const pageSize = isA4 ? '21cm 29.7cm' : '21.59cm 27.94cm';
+  const maxW = isA4 ? 19 : 19.59, maxH = isA4 ? 27.7 : 25.94;
+  const title = $('title').value.trim(), author = $('author').value.trim();
+  let body = '';
+
+  if (!textMode) {
+    body = bookPages().map((p, i) => imgPara(p, maxW, maxH, i > 0)).join('');
+  } else {
+    if (title) {
+      body += `<p class="ttl">${esc(title)}</p>` + (author ? `<p class="aut">${esc(author)}</p>` : '') + '<p class="brk"></p>';
+    }
+    pages.forEach(p => {
+      body += p.text ? textBlocks(p.text) : imgPara(p, maxW, maxH, true);
+    });
+  }
+
+  const margin = textMode ? '2.5cm' : '1cm';
+  const t = esc(fileBase());
+  const html =
+    '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+    'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+    `<head><meta charset="utf-8"><title>${t}</title><style>` +
+    `@page{size:${pageSize};margin:${margin}}` +
+    `body{font-family:'Times New Roman',serif;font-size:12pt;line-height:1.5;color:#000;margin:0}` +
+    `p.body{text-align:justify;text-indent:1.25cm;margin:0 0 6pt}` +
+    `h2{font-family:'Times New Roman',serif;font-size:14pt;margin:14pt 0 6pt}` +
+    `p.ttl{text-align:center;font-size:26pt;font-weight:bold;margin-top:6cm}` +
+    `p.aut{text-align:center;font-size:14pt}` +
+    `p.brk{page-break-after:always;margin:0}` +
+    `p.img{margin:0;text-align:center}` +
+    `</style></head><body>${body}</body></html>`;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileBase() + '.doc';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  say('Word datoteka je izvezena.');
+};
+
+/* ================= clear ================= */
+$('btnClear').onclick = () => {
+  if (confirm('Obrisati sve stranice?')) { pages = []; render(); say('Obrisano.'); }
+};
+
+/* ================= update check ================= */
+// Web version updates on its own when the page is reloaded; this only tells the user a newer version exists
+async function checkUpdate() {
+  try {
+    const r = await fetch('version.json?' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j.version && j.version !== APP_VERSION) say(`Dostupna je nova verzija ${j.version}. Osvježi aplikaciju.`);
+  } catch (e) { /* offline or no version file: ignore */ }
+}
+
+render();
+say(`BookNik v${APP_VERSION}. Snimi kamerom ili dodaj JPG, PNG, PDF.`);
+checkUpdate();
+</script>
+</body>
+</html>
