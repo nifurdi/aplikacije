@@ -23,8 +23,10 @@ jobs:
           gradle-version: '8.9'
       - name: Android SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SDKM=$(find "$ANDROID_HOME" -path '*cmdline-tools*' -name sdkmanager -type f | head -1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0"
       - name: Izgradi APK
         working-directory: apps/printer-hub-mobile
         run: gradle :app:assembleDebug --no-daemon
