@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BookNik v1.6</title>
+<title>BookNik v1.7</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -67,7 +67,7 @@
 <body>
 
 <section id="home" class="screen on">
-  <header><h1>BookNik</h1><span class="ver">v1.6</span></header>
+  <header><h1>BookNik</h1><span class="ver">v1.7</span></header>
   <main>
     <div class="row" style="margin-bottom:12px"><button id="btnNew">+ Nova knjiga</button></div>
     <div id="books"></div>
@@ -83,7 +83,7 @@
   <header>
     <button class="light" id="btnBack">←</button>
     <h1 id="bookTitle">Knjiga</h1>
-    <span class="ver">v1.6</span>
+    <span class="ver">v1.7</span>
   </header>
   <main>
     <div class="card">
@@ -91,7 +91,7 @@
       <input type="text" id="author" placeholder="Autor">
       <div class="row">
         <select id="size"><option value="a4">A4</option><option value="letter">Letter</option></select>
-        <label class="check"><input type="checkbox" id="scan" checked> Izgled skenera</label>
+        <label class="check"><input type="checkbox" id="scan"> Obradi sliku (izrezivanje i izgled skenera)</label>
       </div>
     </div>
     <div class="row" style="margin-bottom:12px">
@@ -152,7 +152,7 @@
 <div id="toast"></div>
 
 <script>
-const VER = '1.6';
+const VER = '1.7';
 let cur = null, pages = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -358,6 +358,13 @@ async function detectCorners(canvas) {
 
 async function renderPage(p) {
   const bmp = await createImageBitmap(p.orig);
+  if (!scanOn()) {
+    // obrada isključena: stranica je fotografija kakva je snimljena
+    p.proc = p.orig;
+    p.w = bmp.width; p.h = bmp.height; p.text = null;
+    if (bmp.close) bmp.close();
+    return;
+  }
   const c = document.createElement('canvas');
   c.width = bmp.width; c.height = bmp.height;
   c.getContext('2d').drawImage(bmp, 0, 0);
@@ -376,7 +383,7 @@ async function addSource(canvas, name, report) {
   report && report(0.1, 'Prepoznajem rub: ' + name);
   const big = fitCanvas(canvas, 2600);
   const orig = await canvasBlob(big, 0.92);
-  const corners = await detectCorners(big);
+  const corners = scanOn() ? await detectCorners(big) : [[0, 0], [1, 0], [1, 1], [0, 1]];
   const p = { id: uid(), bookId: cur.id, order: pages.length, name, orig, corners, proc: null, w: 0, h: 0, text: null };
   report && report(0.4, 'Ispravljam: ' + name);
   await renderPage(p);
