@@ -1,0 +1,91 @@
+name: Izrada APK (BookNik)
+
+# Svaka promjena u apps/booknik gradi APK i objavljuje ga na Releases.
+# APK učitava web verziju s GitHub Pagesa, pa se web promjene vide bez novog APK-a.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/booknik/**', '.github/workflows/build-booknik-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KS_ALIAS: booknik
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Android SDK
+        run: |
+          SDKM=$(find "$ANDROID_HOME" -path '*cmdline-tools*' -name sdkmanager -type f | head -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0"
+      - name: Capacitor projekt
+        working-directory: apps/booknik/android
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+      - name: Dozvola za kameru i verzija
+        working-directory: apps/booknik/android
+        run: |
+          python3 - <<'PY'
+          import json, re
+          ver = json.load(open('../app.json', encoding='utf-8'))['verzija']
+          man = 'android/app/src/main/AndroidManifest.xml'
+          s = open(man, encoding='utf-8').read()
+          if 'android.permission.CAMERA' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.CAMERA" />\n    <application', 1)
+          open(man, 'w', encoding='utf-8').write(s)
+          gr = 'android/app/build.gradle'
+          g = open(gr, encoding='utf-8').read()
+          g = re.sub(r'versionCode\s+\d+', 'versionCode ${{ github.run_number }}', g, count=1)
+          g = re.sub(r'versionName\s+"[^"]*"', 'versionName "%s"' % ver, g, count=1)
+          open(gr, 'w', encoding='utf-8').write(g)
+          PY
+          sed -i "s/\${{ github.run_number }}/$GITHUB_RUN_NUMBER/" android/app/build.gradle
+      - name: Ključ za potpis
+        env:
+          KS_B64: ${{ secrets.BOOKNIK_KEYSTORE_B64 }}
+          KS_SECRET_PASS: ${{ secrets.BOOKNIK_KS_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/booknik.jks"
+            echo "KS_PASS=$KS_SECRET_PASS" >> "$GITHUB_ENV"
+          else
+            P=$(openssl rand -hex 12)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/booknik.jks" -storetype PKCS12 -alias booknik -keyalg RSA -keysize 2048 -validity 10000 -storepass "$P" -keypass "$P" -dname "CN=BookNik, O=nifurdi"
+            echo "KS_PASS=$P" >> "$GITHUB_ENV"
+            echo "::warning::Nema BOOKNIK_KEYSTORE_B64: APK je potpisan privremenim ključem. Sljedeća ažuriranja neće ići preko ove verzije."
+          fi
+      - name: Izgradi i potpiši APK
+        working-directory: apps/booknik/android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          BT=$ANDROID_HOME/build-tools/35.0.0
+          VER=$(python3 -c "import json;print(json.load(open('../../app.json',encoding='utf-8'))['verzija'])")
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/BookNik-unaligned.apk"
+          "$BT/zipalign" -f -p 4 "$RUNNER_TEMP/BookNik-unaligned.apk" "$RUNNER_TEMP/BookNik-aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/booknik.jks" --ks-key-alias "$KS_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+            --out "$RUNNER_TEMP/BookNik-$VER.apk" "$RUNNER_TEMP/BookNik-aligned.apk"
+          echo "APK_PATH=$RUNNER_TEMP/BookNik-$VER.apk" >> "$GITHUB_ENV"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+      - name: Objavi na Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="booknik-v$VER"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "BookNik $VER" --notes "BookNik $VER za Android."
+          gh release upload "$TAG" "$APK_PATH" --clobber

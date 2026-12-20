@@ -1,0 +1,9 @@
+{
+  "appId": "hr.nifurdi.booknik",
+  "appName": "BookNik",
+  "webDir": "../public",
+  "server": {
+    "url": "https://nifurdi.github.io/aplikacije/booknik/",
+    "cleartext": false
+  }
+}
