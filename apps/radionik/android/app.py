@@ -32,6 +32,7 @@ f_inst = F(SVC, "inst", SVC); f_mp = F(SVC, "mp", MP); f_names = F(SVC, "names",
 f_idx = F(SVC, "idx", "I"); f_code = F(SVC, "code", "I"); f_fg = F(SVC, "fg", "Z"); f_res = F(SVC, "resume", "Z")
 f_ses = F(SVC, "session", MS); f_nm = F(SVC, "nm", NM); f_am = F(SVC, "am", AM); f_nz = F(SVC, "noisy", NZ); f_wl = F(SVC, "wl", WL)
 f_quiet = F(SVC, "quiet", "Z"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
+NPOL = "Landroid/app/NotificationManager$Policy;"; f_ppol = F(SVC, "prevPolicy", NPOL)
 f_web = F(MAIN, "web", WV)
 def call(n, d="()V", regs=None): return iv(SVC, n, d, regs)
 
@@ -177,6 +178,17 @@ brg.methods = [
         ("iget-object", 0, 0, f_mp), ("if-eqz", 0, "r"),
         (":", "ts"), iv(MP, "setVolume", "(FF)V", [0, 3, 3]), (":", "te"),
         (":", "r"), ("return-void",), (":", "h"), ("return-void",)], tries=[("ts", "te", "h")], annotations=[JSI]),
+    Method(BRG, "dndAccess", "()Z", PUB, 2 + 1, [
+        ("iget-object", 0, 2, f_a), ("const-string", 1, "notification"), ("invoke-virtual", [0, 1], (CTX, "getSystemService", "(" + STR + ")" + OBJ)),
+        ("move-result-object", 0), ("check-cast", 0, NM),
+        iv(NM, "isNotificationPolicyAccessGranted", "()Z", [0]), ("move-result", 0), ("return", 0)], annotations=[JSI]),
+    Method(BRG, "openDnd", "()V", PUB, 2 + 1, [
+        ("new-instance", 0, INT), ("const-string", 1, "android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS"),
+        iv(INT, "<init>", "(" + STR + ")V", [0, 1], "invoke-direct"),
+        ("const/high16", 1, 0x10000000), iv(INT, "addFlags", "(I)" + INT, [0, 1]),
+        ("iget-object", 1, 2, f_a),
+        (":", "ts"), iv(CTX, "startActivity", "(" + INT + ")V", [1, 0]), (":", "te"),
+        ("return-void",), (":", "h"), ("return-void",)], tries=[("ts", "te", "h")], annotations=[JSI]),
     Method(BRG, "ver", "()I", PUB, 2, [("const/16", 0, VCODE), ("return", 0)], annotations=[JSI]),
     Method(BRG, "update", "(" + STR + ")Z", PUB, 7 + 2, update_code, tries=[("ts", "te", "h")], annotations=[JSI]),
     Method(BRG, "state", "()" + STR, PUB, 3 + 1, [
@@ -212,7 +224,7 @@ nz.methods = [
 svc = Cls(SVC, SERV, [OPL, OEL, AFL])
 svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F")]
 svc.ifields = [("mp", MP), ("names", "[" + STR), ("urls", "[" + STR), ("idx", "I"), ("code", "I"), ("fg", "Z"),
-               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL)]
+               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL)]
 GSS = (CTX, "getSystemService", "(" + STR + ")" + OBJ)
 def eq_branch(action, target_label, reg_str=0, tmp=1, tmp2=2):
     return [("const-string", tmp, action), iv("Ljava/lang/String;", "equals", "(" + OBJ + ")Z", [tmp, reg_str]),
@@ -436,14 +448,44 @@ on_destroy = [  # L=1
     iv(SERV, "onDestroy", "()V", [1], "invoke-super"), ("return-void",)]
 
 L = 4; p0 = L
-apply_mode = [  # "Bez prekida": no audio focus held -> nothing can duck, fade or pause the radio
-    ("sget-boolean", 0, f_quiet), ("if-eqz", 0, "off"),
-    ("iget-object", 1, p0, f_am), iv(AM, "abandonAudioFocus", "(" + AFL + ")I", [1, p0]), ("return-void",),
+# "Bez prekida": radio holds no audio focus (nothing can duck or pause it) and, if allowed, Android goes into
+# Do Not Disturb that lets only alarms + media make sound, but still SHOWS calls and messages on screen (silently).
+apply_mode = [
+    ("sget-boolean", 0, f_quiet), ("iget", 1, p0, f_code),
+    ("if-eqz", 0, "off"),
+    ("const/4", 2, 1), ("if-eq", 1, 2, "on"), ("const/4", 2, 2), ("if-eq", 1, 2, "on"), ("goto", "off"),
+    (":", "on"),
+    ("iget-object", 1, p0, f_am), iv(AM, "abandonAudioFocus", "(" + AFL + ")I", [1, p0]),
+    ("iget-boolean", 1, p0, f_dnd), ("if-nez", 1, "r"),
+    ("iget-object", 1, p0, f_nm),
+    (":", "t1s"),
+    iv(NM, "isNotificationPolicyAccessGranted", "()Z", [1]), ("move-result", 2), ("if-eqz", 2, "r"),
+    iv(NM, "getCurrentInterruptionFilter", "()I", [1]), ("move-result", 2), ("iput", 2, p0, f_prev),
+    iv(NM, "getNotificationPolicy", "()" + NPOL, [1]), ("move-result-object", 2), ("iput-object", 2, p0, f_ppol),
+    ("new-instance", 2, NPOL), ("const/16", 3, 96), ("const/4", 0, 0),
+    iv(NPOL, "<init>", "(IIII)V", [2, 3, 0, 0, 0], "invoke-direct"),
+    iv(NM, "setNotificationPolicy", "(" + NPOL + ")V", [1, 2]),
+    ("const/4", 2, 2), iv(NM, "setInterruptionFilter", "(I)V", [1, 2]),
+    ("const/4", 2, 1), ("iput-boolean", 2, p0, f_dnd),
+    (":", "t1e"),
+    (":", "r"), ("return-void",),
     (":", "off"),
+    ("iget-boolean", 1, p0, f_dnd), ("if-eqz", 1, "f"),
+    ("const/4", 1, 0), ("iput-boolean", 1, p0, f_dnd),
+    ("iget-object", 1, p0, f_nm),
+    (":", "t2s"),
+    ("iget-object", 2, p0, f_ppol), ("if-eqz", 2, "nopol"), iv(NM, "setNotificationPolicy", "(" + NPOL + ")V", [1, 2]),
+    (":", "nopol"),
+    ("iget", 2, p0, f_prev), ("if-nez", 2, "okp"), ("const/4", 2, 1), (":", "okp"),
+    iv(NM, "setInterruptionFilter", "(I)V", [1, 2]),
+    (":", "t2e"),
+    (":", "f"),
+    ("sget-boolean", 0, f_quiet), ("if-nez", 0, "r2"),
     ("iget", 1, p0, f_code), ("const/4", 2, 1), ("if-eq", 1, 2, "req"), ("const/4", 2, 2), ("if-eq", 1, 2, "req"),
-    ("return-void",),
+    (":", "r2"), ("return-void",),
     (":", "req"), ("iget-object", 1, p0, f_am), ("const/4", 2, 3), ("const/4", 3, 1),
-    iv(AM, "requestAudioFocus", "(" + AFL + "II)I", [1, p0, 2, 3]), ("return-void",)]
+    iv(AM, "requestAudioFocus", "(" + AFL + "II)I", [1, p0, 2, 3]), ("return-void",),
+    (":", "h"), ("goto", "f")]
 
 svc.methods = [
     Method(SVC, "<init>", "()V", CTOR, 1, ctor_super(SERV)),
@@ -467,7 +509,7 @@ svc.methods = [
     Method(SVC, "pi", "(" + STR + ")" + PI, PUB, 5, pi_m),
     Method(SVC, "push", "()V", PUB, 4, push),
     Method(SVC, "onDestroy", "()V", PUB, 2, on_destroy),
-    Method(SVC, "applyMode", "()V", PUB, 5, apply_mode),
+    Method(SVC, "applyMode", "()V", PUB, 5, apply_mode, tries=[("t1s", "t1e", "h"), ("t2s", "t2e", "h")]),
 ]
 next(m for m in svc.methods if m.name == "start").tries = [("ts", "te", "h")]
 

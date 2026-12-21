@@ -52,7 +52,7 @@ S, INT, BOOL, HEX, REF = 0x03, 0x10, 0x12, 0x11, 0x01
 def perm(p): return ("uses-permission", [("a", "name", S, "android.permission." + p)], [])
 tree = ("manifest", [(None, "package", S, PKG), ("a", "versionCode", INT, VCODE), ("a", "versionName", S, VERSION)], [
     ("uses-sdk", [("a", "minSdkVersion", INT, 26), ("a", "targetSdkVersion", INT, 33)], []),
-    perm("INTERNET"), perm("WAKE_LOCK"), perm("FOREGROUND_SERVICE"), perm("POST_NOTIFICATIONS"), perm("REQUEST_INSTALL_PACKAGES"),
+    perm("INTERNET"), perm("WAKE_LOCK"), perm("FOREGROUND_SERVICE"), perm("POST_NOTIFICATIONS"), perm("ACCESS_NOTIFICATION_POLICY"), perm("REQUEST_INSTALL_PACKAGES"),
     ("application", [("a", "label", S, "RadioNik"), ("a", "icon", REF, 0x7f010000),
                      ("a", "hardwareAccelerated", BOOL, True), ("a", "usesCleartextTraffic", BOOL, True)], [
         ("activity", [("a", "name", S, PKG + ".Main"), ("a", "label", S, "RadioNik"), ("a", "exported", BOOL, True),
