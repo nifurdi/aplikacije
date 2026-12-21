@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f2937">
-<title>MontNik · v1.0.4</title>
+<title>MontNik · v1.0.5</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -38,7 +38,15 @@
   label.cb input { width:20px; height:20px; }
   label.cb.done span { text-decoration:line-through; color:var(--mut); }
   #three { width:100%; height:52vh; min-height:300px; background:#e9e6df; border-radius:14px; touch-action:none; }
-  #stepCard { height:300px; overflow-y:auto; }
+  #stepCard { height:360px; overflow-y:auto; }
+  p.big { font-size:19px; line-height:1.35; margin:0 0 8px; }
+  .lbl { font-size:12px; color:var(--mut); margin:10px 0 6px; text-transform:uppercase; letter-spacing:.5px; }
+  .tiles { display:flex; flex-wrap:wrap; gap:8px; }
+  .tile { border:2px solid var(--acc); border-radius:12px; padding:6px 10px; min-width:96px; text-align:center; background:#fffaf5; }
+  .tile b { font-size:26px; display:block; color:var(--ink); }
+  .tile span { font-size:15px; font-weight:600; display:block; }
+  .tile small { display:block; color:var(--mut); font-size:12px; }
+  .tile.hw { border-color:#6b7280; background:#f9fafb; }
   #svg2d { width:100%; max-width:420px; display:block; margin:0 auto; }
   .legend { display:flex; flex-wrap:wrap; gap:6px 12px; justify-content:center; margin-top:10px; font-size:12px; color:var(--mut); }
   .leg { display:inline-flex; align-items:center; gap:5px; }
@@ -65,7 +73,7 @@
 <body>
 <header>
   <h1>MontNik</h1>
-  <small>Sastavljanje ormara LIMFJORDEN (JYSK) · verzija <span id="ver">1.0.4</span></small>
+  <small>Sastavljanje ormara LIMFJORDEN (JYSK) · verzija <span id="ver">1.0.5</span></small>
 </header>
 
 <main>
@@ -159,7 +167,7 @@
     <div class="card" id="pdfwrap"><canvas id="pdfcanvas"></canvas><div class="muted" id="pdfMsg">Nije učitan PDF.</div></div>
   </section>
 
-  <footer>MontNik · verzija <span id="ver2">1.0.4</span> · nove verzije se učitavaju automatski pri pokretanju</footer>
+  <footer>MontNik · verzija <span id="ver2">1.0.5</span> · nove verzije se učitavaju automatski pri pokretanju</footer>
 </main>
 
 <nav>

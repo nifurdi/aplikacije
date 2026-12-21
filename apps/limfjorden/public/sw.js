@@ -1,4 +1,4 @@
-const CACHE = 'montnik-v1.0.4';
+const CACHE = 'montnik-v1.0.5';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

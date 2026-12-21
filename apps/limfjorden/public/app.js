@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 const KEY = 'limfjorden-state-v1';
 
 // Automatska provjera nove verzije pri svakom pokretanju (version.json se uvijek čita s mreže)
@@ -165,13 +165,16 @@ function renderSteps() {
   const doneCount = list.filter(x => state.done[x.n]).length;
   $('prog').style.width = (doneCount / list.length * 100) + '%';
   $('progTxt').textContent = `Gotovo ${doneCount} od ${list.length} koraka`;
-  const hwChips = Object.entries(s.hw).map(([k, q]) => `<span class="chip"><b>${k}</b> × ${q} · ${HW[k].name}</span>`).join('') || '<span class="muted">Bez novog pribora</span>';
-  const partsTxt = s.parts.length ? s.parts.map(p => `<span class="chip">Dio ${p}</span>`).join('') : '';
+  const partTiles = s.parts.map(p => {
+    const pt = PARTS.find(x => x.n === p);
+    return `<div class="tile"><b>${p}</b><small>${pt ? pt.dim + ' mm' : ''}</small><small>kutija ${pt ? pt.box : '?'}</small></div>`;
+  }).join('');
+  const hwTiles = Object.entries(s.hw).map(([k, q]) => `<div class="tile hw"><b>${q}×</b><span>${k}</span><small>${HW[k].name}</small></div>`).join('');
   $('stepCard').innerHTML = `
-    <p style="font-size:16px;margin:0 0 10px">${s.t}</p>
+    <p class="big">${s.t}</p>
     ${s.warn ? `<div class="warn">⚠️ ${s.warn}</div>` : ''}
-    <div><span class="muted">Pribor:</span><br>${hwChips}</div>
-    ${partsTxt ? `<div style="margin-top:6px"><span class="muted">Dijelovi:</span><br>${partsTxt}</div>` : ''}
+    ${partTiles ? `<div class="lbl">Dijelovi za ovaj korak</div><div class="tiles">${partTiles}</div>` : ''}
+    ${hwTiles ? `<div class="lbl">Pribor</div><div class="tiles">${hwTiles}</div>` : '<div class="muted" style="margin-top:8px">Bez novog pribora</div>'}
     <div class="muted" style="margin-top:10px">Stranica u uputi: ${s.m}/46</div>`;
   $('toggleDone').textContent = state.done[s.n] ? 'Vrati nedovršeno' : 'Označi gotovo';
   $('toggleDone').className = 'btn ' + (state.done[s.n] ? 'ok' : 'pri');
