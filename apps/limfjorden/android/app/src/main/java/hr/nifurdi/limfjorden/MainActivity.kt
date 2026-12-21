@@ -7,13 +7,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.webkit.WebViewAssetLoader
 
-// Tanki omotač: web aplikacija iz assets/ poslužuje se kao https://appassets.androidplatform.net/
+// Tanki omotač: aplikacija se učitava s GitHub Pagesa pri svakom pokretanju,
+// pa su nove verzije web dijela dostupne bez nove instalacije APK-a.
 class MainActivity : Activity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var webView: WebView? = null
@@ -21,10 +19,6 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val loader = WebViewAssetLoader.Builder()
-            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
-            .build()
-
         val wv = WebView(this)
         webView = wv
         setContentView(wv)
@@ -34,10 +28,7 @@ class MainActivity : Activity() {
             allowFileAccess = false
             allowContentAccess = false
         }
-        wv.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? =
-                request?.url?.let { loader.shouldInterceptRequest(it) }
-        }
+        wv.webViewClient = WebViewClient()
         wv.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
@@ -55,7 +46,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        wv.loadUrl("https://appassets.androidplatform.net/index.html")
+        wv.loadUrl("https://nifurdi.github.io/aplikacije/limfjorden/")
     }
 
     @Deprecated("Deprecated in Java")

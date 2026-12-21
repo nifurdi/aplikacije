@@ -1,4 +1,4 @@
-name: Izrada APK (Limfjorden)
+name: Izrada APK (MontNik)
 
 on:
   push:
@@ -26,12 +26,6 @@ jobs:
           SDKM=$(find "$ANDROID_HOME" -path '*cmdline-tools*' -name sdkmanager -type f | head -1)
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0"
-      - name: Kopiraj web aplikaciju u APK
-        working-directory: apps/limfjorden
-        run: |
-          rm -rf android/app/src/main/assets
-          mkdir -p android/app/src/main/assets
-          cp -r public/. android/app/src/main/assets/
       - name: Izgradi APK
         working-directory: apps/limfjorden/android
         run: gradle :app:assembleDebug --no-daemon
@@ -41,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VER=$(python3 -c "import json;print(json.load(open('app.json',encoding='utf-8'))['verzija'])")
-          TAG="limfjorden-v$VER"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "Limfjorden-$VER.apk"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Limfjorden $VER" --notes "Limfjorden $VER za Android."
-          gh release upload "$TAG" "Limfjorden-$VER.apk" --clobber
+          TAG="montnik-v$VER"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "MontNik-$VER.apk"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "MontNik $VER" --notes "MontNik $VER za Android."
+          gh release upload "$TAG" "MontNik-$VER.apk" --clobber

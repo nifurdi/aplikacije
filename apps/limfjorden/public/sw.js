@@ -1,4 +1,4 @@
-const CACHE = 'limfjorden-v1.0.2';
+const CACHE = 'montnik-v1.0.3';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
@@ -12,15 +12,16 @@ self.addEventListener('activate', e => {
   );
 });
 
+// mreža prva: uvijek dobiva najnoviju verziju, a predmemorija je rezerva kad nema interneta
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // CDN (three.js, pdf.js) ide direktno s mreže
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    fetch(e.request, { cache: 'no-cache' }).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then(h => h || caches.match('./index.html')))
   );
 });

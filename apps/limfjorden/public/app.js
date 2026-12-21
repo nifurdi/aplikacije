@@ -1,8 +1,22 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const KEY = 'limfjorden-state-v1';
+
+// Automatska provjera nove verzije pri svakom pokretanju (version.json se uvijek čita s mreže)
+async function checkForUpdate() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const j = await r.json();
+    const k = 'reload-' + j.verzija;
+    if (j.verzija && j.verzija !== APP_VERSION && !sessionStorage.getItem(k)) {
+      sessionStorage.setItem(k, '1');   // zaštita od beskonačnog osvježavanja
+      location.reload();
+    }
+  } catch (e) { /* offline: ostaje zadnja spremljena verzija */ }
+}
+checkForUpdate();
 
 document.getElementById('ver').textContent = APP_VERSION;
 document.getElementById('ver2').textContent = APP_VERSION;
@@ -117,9 +131,23 @@ const STEPS = [
 ];
 
 // ---------- STANJE ----------
-let state = { done: {}, parts: {}, shelf: 'A', door: 'L', pos: 0, tab: 'tab-steps' };
-try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+// ---------- PROJEKTI (više spremljenih ormara; svaki ima svoje stanje) ----------
+const PKEY = 'montnik-projekti-v1';
+const TAB_KEY = 'montnik-tab';
+const blank = () => ({ done: {}, parts: {}, shelf: 'A', door: 'L', pos: 0 });
+let P = null;
+try { P = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { P = null; }
+if (!P || !P.list || !P.list[P.cur]) {
+  // prijelaz s verzije 1.0.x: stari napredak postaje prvi projekt
+  let old = {};
+  try { old = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  P = { cur: 'p1', list: { p1: { name: 'Moj ormar', data: Object.assign(blank(), old) } } };
+}
+let state = Object.assign(blank(), P.list[P.cur].data);
+const save = () => {
+  P.list[P.cur].data = { done: state.done, parts: state.parts, shelf: state.shelf, door: state.door, pos: state.pos };
+  try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {}
+};
 
 const active = s => !s.v || Object.entries(s.v).every(([k, val]) => state[k] === val);
 const activeSteps = () => STEPS.filter(active);
@@ -245,6 +273,38 @@ $('selShelf').value = state.shelf;
 $('selDoor').value = state.door;
 $('selShelf').onchange = e => { state.shelf = e.target.value; state.pos = 0; save(); renderAll(); };
 $('selDoor').onchange = e => { state.door = e.target.value; state.pos = 0; save(); renderAll(); };
+
+// ---------- PROJEKTI UI ----------
+function loadProject(id) {
+  P.cur = id;
+  state = Object.assign(blank(), P.list[id].data);
+  save(); renderAll();
+}
+function renderProjects() {
+  $('selProj').innerHTML = Object.entries(P.list).map(([id, p]) => `<option value="${id}" ${id === P.cur ? 'selected' : ''}>${p.name}</option>`).join('');
+}
+$('selProj').onchange = e => loadProject(e.target.value);
+$('newProj').onclick = () => {
+  const name = prompt('Naziv novog projekta (npr. Ormar u dnevnoj sobi):');
+  if (!name || !name.trim()) return;
+  const id = 'p' + Date.now();
+  P.list[id] = { name: name.trim(), data: blank() };
+  loadProject(id);
+};
+$('renProj').onclick = () => {
+  const name = prompt('Novi naziv projekta:', P.list[P.cur].name);
+  if (!name || !name.trim()) return;
+  P.list[P.cur].name = name.trim(); save(); renderProjects();
+};
+$('delProj').onclick = () => {
+  if (Object.keys(P.list).length === 1) {
+    if (!confirm('Obrisati napredak u ovom (jedinom) projektu?')) return;
+    state = blank(); save(); renderAll(); return;
+  }
+  if (!confirm('Obrisati projekt "' + P.list[P.cur].name + '"?')) return;
+  delete P.list[P.cur];
+  loadProject(Object.keys(P.list)[0]);
+};
 
 // ---------- DIJELOVI UI ----------
 function renderParts() {
@@ -379,22 +439,23 @@ function highlight3D(s) {
 
 // ---------- TABOVI ----------
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  state.tab = b.dataset.tab; save();
+  localStorage.setItem(TAB_KEY, b.dataset.tab);
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === b.dataset.tab));
   if (b.dataset.tab === 'tab-steps') window.dispatchEvent(new Event('resize'));
   if (b.dataset.tab === 'tab-parts') renderParts();
 });
 
-function renderAll() { renderSteps(); renderParts(); }
+function renderAll() { renderProjects(); renderSteps(); renderParts(); }
 
 // legenda boja ispod 2D prikaza
 $('legend').innerHTML = Object.keys(LEG).map(k => `<span class="leg"><i style="background:${COLORS[k]}"></i>${LEG[k]}</span>`).join('') +
   `<span class="leg"><i style="background:${HOT}"></i>Dijelovi trenutnog koraka</span>`;
 
 // start tab (stari spremljeni tab, npr. 3D, više ne postoji -> koraci)
-if (!document.getElementById(state.tab)) state.tab = 'tab-steps';
-document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === state.tab));
-document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === state.tab));
+let startTab = localStorage.getItem(TAB_KEY) || 'tab-steps';
+if (!document.getElementById(startTab)) startTab = 'tab-steps';
+document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === startTab));
+document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === startTab));
 init3D();
 renderAll();

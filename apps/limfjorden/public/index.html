@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f2937">
-<title>Limfjorden · sastavljanje ormara v1.0.2</title>
+<title>MontNik · v1.0.3</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -64,11 +64,24 @@
 </head>
 <body>
 <header>
-  <h1>Limfjorden · sastavljanje ormara</h1>
-  <small>JYSK · 1800 × 581 × 2001 mm · verzija <span id="ver">1.0.2</span></small>
+  <h1>MontNik</h1>
+  <small>Sastavljanje ormara LIMFJORDEN (JYSK) · verzija <span id="ver">1.0.3</span></small>
 </header>
 
 <main>
+  <div class="card">
+    <div class="row">
+      <label class="muted">Projekt:</label>
+      <select id="selProj" style="flex:1;min-width:150px"></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="newProj" style="min-width:0;padding:8px 12px;font-size:14px">+ Novi</button>
+      <button class="btn" id="renProj" style="min-width:0;padding:8px 12px;font-size:14px">Preimenuj</button>
+      <button class="btn" id="delProj" style="min-width:0;padding:8px 12px;font-size:14px;background:#fee2e2">Obriši</button>
+    </div>
+    <div class="muted" style="margin-top:6px">Svaki projekt pamti svoj napredak, varijante i označene dijelove.</div>
+  </div>
+
   <div class="card">
     <div class="row">
       <label class="muted">Police:</label>
@@ -147,7 +160,7 @@
     <div class="card" id="pdfwrap"><canvas id="pdfcanvas"></canvas><div class="muted" id="pdfMsg">Nije učitan PDF.</div></div>
   </section>
 
-  <footer>Verzija <span id="ver2">1.0.2</span> · nadogradnje se instaliraju preko postojeće aplikacije</footer>
+  <footer>MontNik · verzija <span id="ver2">1.0.3</span> · nove verzije se učitavaju automatski pri pokretanju</footer>
 </main>
 
 <nav>
