@@ -538,6 +538,7 @@ route = [
     ("iget-object", 0, p0, f_mp), ("if-eqz", 0, "r"),
     (":", "ts"),
     ("sget-boolean", 1, f_quiet), ("if-eqz", 1, "z"),
+    ("sget-boolean", 1, f_bt), ("if-nez", 1, "z"),  # Bluetooth način = kao 1.7: Android sam bira izlaz
     call("extDev", "()" + ADI, [p0]), ("move-result-object", 1), ("goto", "set"),
     (":", "z"), ("const/4", 1, 0),
     (":", "set"), iv(MP, "setPreferredDevice", "(" + ADI + ")Z", [0, 1]),
