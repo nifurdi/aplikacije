@@ -52,7 +52,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap top">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.1</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.2</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -126,7 +126,7 @@ h2 small{font-weight:400;font-size:14px;color:var(--mute)}
 .qt.off:active{background:#3a3029}
 .qg{display:flex;flex-direction:column;gap:4px}.ql{font-size:13px;color:#c8b9a9;line-height:1}.qbs{display:flex;gap:8px;flex-wrap:wrap}
 .qt svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#off{align-self:flex-end;width:44px;padding:0;font-size:20px;margin-left:auto}.qt{padding:0 12px}
+#off{align-self:flex-end;width:44px;padding:0;margin-left:auto;display:flex;align-items:center;justify-content:center}#off .pw{width:22px;height:22px;margin:0;stroke-width:2.4}.qt{padding:0 12px}
 .vol input{width:100%;accent-color:#ff5a3c}
 @media(max-width:600px){.vol{flex:1 1 100%;order:5}}
 </style>
@@ -136,7 +136,7 @@ h2 small{font-weight:400;font-size:14px;color:var(--mute)}
     <div class="now"><b id="nowName">Ništa ne svira</b><span id="nowStat"><span class="eq"><i></i><i></i><i></i><i></i></span><em id="stat">Odaberi stanicu s liste</em></span></div>
     <div class="nav"><button id="prev" aria-label="Prethodna stanica">⏮</button><button id="next" aria-label="Sljedeća stanica">⏭</button></div>
     <div class="qg" id="qg" hidden><span class="ql">Bez prekida</span><div class="qbs"><button class="qt" id="qMob" aria-pressed="false" title="Bez prekida na zvučniku mobitela"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Zvučnik</button><button class="qt" id="qBt" aria-pressed="false" title="Bez prekida preko Bluetootha (kućno kino)"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>Bluetooth</button></div></div>
-    <button class="qt off" id="off" hidden aria-label="Ugasi aplikaciju" title="Ugasi aplikaciju">⏻</button>
+    <button class="qt off" id="off" hidden aria-label="Ugasi aplikaciju" title="Ugasi aplikaciju"><svg class="pw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
     <label class="vol"><span aria-hidden="true">🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Glasnoća"></label>
   </div>
 </div>
