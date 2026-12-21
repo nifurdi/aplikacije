@@ -32,7 +32,8 @@ f_inst = F(SVC, "inst", SVC); f_mp = F(SVC, "mp", MP); f_names = F(SVC, "names",
 f_idx = F(SVC, "idx", "I"); f_code = F(SVC, "code", "I"); f_fg = F(SVC, "fg", "Z"); f_res = F(SVC, "resume", "Z")
 f_ses = F(SVC, "session", MS); f_nm = F(SVC, "nm", NM); f_am = F(SVC, "am", AM); f_nz = F(SVC, "noisy", NZ); f_wl = F(SVC, "wl", WL)
 f_quiet = F(SVC, "quiet", "Z"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
-NPOL = "Landroid/app/NotificationManager$Policy;"; f_stream = F(SVC, "stream", "I"); f_ppol = F(SVC, "prevPolicy", NPOL)
+NPOL = "Landroid/app/NotificationManager$Policy;"; f_stream = F(SVC, "stream", "I");
+DEV, ADC, ADI = PK + "Dev;", "Landroid/media/AudioDeviceCallback;", "Landroid/media/AudioDeviceInfo;"; f_dev = F(SVC, "dev", DEV); f_ds = F(DEV, "s", SVC); f_ppol = F(SVC, "prevPolicy", NPOL)
 f_web = F(MAIN, "web", WV)
 def call(n, d="()V", regs=None): return iv(SVC, n, d, regs)
 
@@ -222,11 +223,18 @@ nz.methods = [
         ("iget-object", 0, 1, f_ns), call("pause", regs=[0]), ("return-void",)]),
 ]
 
+dev = Cls(DEV, ADC); dev.ifields = [("s", SVC)]
+dev.methods = [
+    Method(DEV, "<init>", "(" + SVC + ")V", CTOR, 2, ctor_super(ADC, [("iput-object", 1, 0, f_ds)])),
+    Method(DEV, "onAudioDevicesAdded", "([" + ADI + ")V", PUB, 3, [("iget-object", 0, 1, f_ds), call("route", regs=[0]), ("return-void",)]),
+    Method(DEV, "onAudioDevicesRemoved", "([" + ADI + ")V", PUB, 3, [("iget-object", 0, 1, f_ds), call("route", regs=[0]), ("return-void",)]),
+]
+
 # ------------------------------------------------------------------ Service
 svc = Cls(SVC, SERV, [OPL, OEL, AFL])
 svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F")]
 svc.ifields = [("mp", MP), ("names", "[" + STR), ("urls", "[" + STR), ("idx", "I"), ("code", "I"), ("fg", "Z"),
-               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL), ("stream", "I")]
+               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL), ("stream", "I"), ("dev", DEV)]
 GSS = (CTX, "getSystemService", "(" + STR + ")" + OBJ)
 def eq_branch(action, target_label, reg_str=0, tmp=1, tmp2=2):
     return [("const-string", tmp, action), iv("Ljava/lang/String;", "equals", "(" + OBJ + ")Z", [tmp, reg_str]),
@@ -257,6 +265,9 @@ on_create = [
     ("new-instance", 1, IF), ("const-string", 2, "android.media.AUDIO_BECOMING_NOISY"),
     iv(IF, "<init>", "(" + STR + ")V", [1, 2], "invoke-direct"),
     iv(CTX, "registerReceiver", "(" + BR + IF + ")" + INT, [p0, 0, 1]),
+    ("new-instance", 0, DEV), iv(DEV, "<init>", "(" + SVC + ")V", [0, p0], "invoke-direct"), ("iput-object", 0, p0, f_dev),
+    ("iget-object", 1, p0, f_am), ("const/4", 2, 0),
+    iv(AM, "registerAudioDeviceCallback", "(" + ADC + "Landroid/os/Handler;)V", [1, 0, 2]),
     ("return-void",)]
 
 L = 4; p0, p1 = L, L + 1
@@ -305,6 +316,7 @@ start = [
     ("sget-boolean", 3, f_quiet), ("if-eqz", 3, "media"), ("const/4", 3, 4), ("goto", "stype"),
     (":", "media"), ("const/4", 3, 3), (":", "stype"),
     ("iput", 3, p0, f_stream), iv(MP, "setAudioStreamType", "(I)V", [2, 3]),
+    call("route", regs=[p0]),
     ("const/4", 3, 1), iv(MP, "setWakeMode", "(" + CTX + "I)V", [2, p0, 3]),
     iv(MP, "setOnPreparedListener", "(" + OPL + ")V", [2, p0]),
     iv(MP, "setOnErrorListener", "(" + OEL + ")V", [2, p0]),
@@ -449,7 +461,7 @@ push = [
     (":", "r"), ("return-void",)]
 
 on_destroy = [  # L=1
-    call("release", regs=[1]),
+    call("unreg", regs=[1]), call("release", regs=[1]),
     ("iget-object", 0, 1, f_ses), iv(MS, "release", "()V", [0]),
     ("iget-object", 0, 1, f_nz), iv(CTX, "unregisterReceiver", "(" + BR + ")V", [1, 0]),
     ("const/4", 0, 0), ("iput", 0, 1, f_code), call("applyMode", regs=[1]), call("push", regs=[1]),
@@ -496,6 +508,32 @@ apply_mode = [
     iv(AM, "requestAudioFocus", "(" + AFL + "II)I", [1, p0, 2, 3]), ("return-void",),
     (":", "h"), ("goto", "f")]
 
+# Bez prekida + Bluetooth/kabel: radio (kanal alarma) se šalje na spojeni vanjski uređaj, ne na zvučnik mobitela
+L = 6; p0 = L
+ext_dev = [
+    ("iget-object", 0, p0, f_am), ("const/4", 1, 2), iv(AM, "getDevices", "(I)[" + ADI, [0, 1]), ("move-result-object", 0),
+    ("array-length", 1, 0), ("const/4", 2, 0),
+    (":", "loop"), ("if-ge", 2, 1, "none"),
+    ("aget-object", 3, 0, 2), iv(ADI, "getType", "()I", [3]), ("move-result", 4)]
+for t in (8, 3, 4, 22, 26, 27, 9):  # A2DP, žičane slušalice, USB, BLE slušalice/zvučnik, HDMI
+    ext_dev += [("const/16", 5, t), ("if-eq", 4, 5, "found")]
+ext_dev += [("const/4", 5, 1), ("add-int", 2, 2, 5), ("goto", "loop"),
+    (":", "found"), ("return-object", 3),
+    (":", "none"), ("const/4", 3, 0), ("return-object", 3)]
+L = 2; p0 = L
+route = [
+    ("iget-object", 0, p0, f_mp), ("if-eqz", 0, "r"),
+    (":", "ts"),
+    ("sget-boolean", 1, f_quiet), ("if-eqz", 1, "z"),
+    call("extDev", "()" + ADI, [p0]), ("move-result-object", 1), ("goto", "set"),
+    (":", "z"), ("const/4", 1, 0),
+    (":", "set"), iv(MP, "setPreferredDevice", "(" + ADI + ")Z", [0, 1]),
+    (":", "te"),
+    (":", "r"), ("return-void",), (":", "h"), ("return-void",)]
+unreg = [
+    ("iget-object", 0, p0, f_am), ("iget-object", 1, p0, f_dev), ("if-eqz", 1, "r"),
+    iv(AM, "unregisterAudioDeviceCallback", "(" + ADC + ")V", [0, 1]), (":", "r"), ("return-void",)]
+
 svc.methods = [
     Method(SVC, "<init>", "()V", CTOR, 1, ctor_super(SERV)),
     Method(SVC, "<clinit>", "()V", 0x10008, 1, [("const/high16", 0, 0x3f800000), ("sput", 0, f_vol), ("return-void",)]),
@@ -518,9 +556,12 @@ svc.methods = [
     Method(SVC, "pi", "(" + STR + ")" + PI, PUB, 5, pi_m),
     Method(SVC, "push", "()V", PUB, 4, push),
     Method(SVC, "onDestroy", "()V", PUB, 2, on_destroy),
+    Method(SVC, "extDev", "()" + ADI, PUB, 7, ext_dev),
+    Method(SVC, "route", "()V", PUB, 3, route, tries=[("ts", "te", "h")]),
+    Method(SVC, "unreg", "()V", PUB, 3, unreg),
     Method(SVC, "applyMode", "()V", PUB, 5, apply_mode, tries=[("t1s", "t1e", "h"), ("t2s", "t2e", "h")]),
 ]
 next(m for m in svc.methods if m.name == "start").tries = [("ts", "te", "h")]
 
 def dex():
-    return build([main, brg, cb, nz, svc])
+    return build([main, brg, cb, nz, dev, svc])
