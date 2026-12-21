@@ -4,25 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f2937">
-<title>Limfjorden · sastavljanje ormara v1.0.0</title>
+<title>Limfjorden · sastavljanje ormara v1.0.1</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
   :root { --bg:#f5f3ef; --card:#fff; --ink:#1f2937; --mut:#6b7280; --acc:#e4772a; --ok:#2e7d32; --line:#e5e1da; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); padding-bottom: 84px; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); padding-bottom: 84px; -webkit-tap-highlight-color: transparent; }
   header { background:#1f2937; color:#fff; padding:14px 16px; position:sticky; top:0; z-index:5; }
   header h1 { margin:0; font-size:18px; }
   header small { opacity:.7; }
   nav { display:flex; position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); z-index:5; }
-  nav button { flex:1; padding:12px 4px; border:0; background:none; font-size:13px; color:var(--mut); }
+  nav button { flex:1; padding:14px 4px; border:0; background:none; font-size:14px; color:var(--mut); }
   nav button.on { color:var(--acc); font-weight:600; }
   main { padding:12px; max-width:720px; margin:0 auto; }
-  section { display:none; }
+  section { display:none; touch-action: pan-y; }
   section.on { display:block; }
   .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .btn { border:0; border-radius:10px; padding:10px 14px; background:#e5e7eb; font-size:15px; }
+  .btn { border:0; border-radius:12px; padding:14px 16px; background:#e5e7eb; font-size:16px; min-width:110px; }
   .btn.pri { background:var(--acc); color:#fff; }
   .btn.ok { background:var(--ok); color:#fff; }
   .btn:disabled { opacity:.4; }
@@ -37,7 +37,12 @@
   label.cb { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); font-size:15px; }
   label.cb input { width:20px; height:20px; }
   label.cb.done span { text-decoration:line-through; color:var(--mut); }
-  #three { width:100%; height:62vh; min-height:340px; background:#e9e6df; border-radius:14px; touch-action:none; }
+  #three { width:100%; height:52vh; min-height:300px; background:#e9e6df; border-radius:14px; touch-action:none; }
+  #svg2d { width:100%; max-width:420px; display:block; margin:0 auto; }
+  .dots { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-top:10px; }
+  .dots button { width:14px; height:14px; border-radius:50%; border:0; padding:0; background:#d1d5db; }
+  .dots button.done { background:var(--ok); }
+  .dots button.cur { background:var(--acc); transform:scale(1.35); }
   #pdfwrap { text-align:center; }
   #pdfcanvas { max-width:100%; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
   table { width:100%; border-collapse:collapse; font-size:14px; }
@@ -56,7 +61,7 @@
 <body>
 <header>
   <h1>Limfjorden · sastavljanje ormara</h1>
-  <small>JYSK · 1800 × 581 × 2001 mm · verzija <span id="ver">1.0.0</span></small>
+  <small>JYSK · 1800 × 581 × 2001 mm · verzija <span id="ver">1.0.1</span></small>
 </header>
 
 <main>
@@ -74,7 +79,7 @@
         <option value="R">desno (koraci 47–48)</option>
       </select>
     </div>
-    <div class="muted" style="margin-top:6px">Izaberi varijantu prema crtežu 29 i prema tome na kojoj strani se otvaraju vrata. Ostali koraci se prikazuju uvijek.</div>
+    <div class="muted" style="margin-top:6px">Izaberi varijantu prema crtežu 29 i prema tome na kojoj strani se otvaraju vrata.</div>
   </div>
 
   <!-- KORACI -->
@@ -93,6 +98,24 @@
       <button class="btn pri" id="toggleDone">Označi gotovo</button>
       <button class="btn" id="next">Sljedeći →</button>
     </div>
+    <div class="muted" style="text-align:center;margin:8px 0 12px">Prevuci prstom lijevo ili desno za sljedeći ili prethodni korak.</div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><strong>Položaj u ormaru (2D, pogled sprijeda)</strong></div>
+      <svg id="svg2d" viewBox="0 0 1800 2030" xmlns="http://www.w3.org/2000/svg" aria-label="Prikaz ormara sprijeda"></svg>
+      <div class="dots" id="dots"></div>
+      <div class="muted" id="posTxt" style="text-align:center;margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <strong>3D prikaz (shematski)</strong>
+        <button class="btn" id="rot" style="min-width:0;padding:8px 12px;font-size:14px">Rotacija: uključeno</button>
+      </div>
+      <div class="muted" style="margin:4px 0 8px">Narančasto su dijelovi iz trenutnog koraka. Model je pojednostavljen. Prstom ga zakreći, a za zumiranje raširi dva prsta.</div>
+    </div>
+    <div id="three"></div>
+
     <div class="row" style="margin-top:12px;justify-content:center">
       <button class="btn" id="resetAll" style="background:#fee2e2">Resetiraj napredak</button>
     </div>
@@ -107,24 +130,11 @@
     </div>
   </section>
 
-  <!-- 3D -->
-  <section id="tab-3d">
-    <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <strong>3D prikaz (shematski)</strong>
-        <button class="btn" id="rot">Rotacija: uključeno</button>
-      </div>
-      <div class="muted">Narančasto su dijelovi iz trenutnog koraka. Model je pojednostavljen: pokazuje raspored, ne svaki detalj.</div>
-    </div>
-    <div id="three"></div>
-    <div class="card"><div class="row"><span id="stepInfo3d" class="muted"></span></div></div>
-  </section>
-
   <!-- PDF -->
   <section id="tab-pdf">
     <div class="card">
       <h2>Original PDF</h2>
-      <div class="muted">PDF se učitava samo na tvoj telefon i ništa se ne šalje na internet.</div>
+      <div class="muted">PDF se učitava samo na tvoj telefon i ništa se ne šalje na internet. Prstom lijevo ili desno mijenjaš korak i ovdje.</div>
       <div class="row" style="margin-top:10px">
         <input type="file" id="pdfFile" accept="application/pdf">
       </div>
@@ -132,13 +142,12 @@
     <div class="card" id="pdfwrap"><canvas id="pdfcanvas"></canvas><div class="muted" id="pdfMsg">Nije učitan PDF.</div></div>
   </section>
 
-  <footer>Verzija <span id="ver2">1.0.0</span> · nadogradnje se instaliraju preko postojeće aplikacije</footer>
+  <footer>Verzija <span id="ver2">1.0.1</span> · nadogradnje se instaliraju preko postojeće aplikacije</footer>
 </main>
 
 <nav>
   <button data-tab="tab-steps" class="on">Koraci</button>
   <button data-tab="tab-parts">Dijelovi</button>
-  <button data-tab="tab-3d">3D</button>
   <button data-tab="tab-pdf">PDF</button>
 </nav>
 

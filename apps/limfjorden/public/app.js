@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const KEY = 'limfjorden-state-v1';
 
 document.getElementById('ver').textContent = APP_VERSION;
@@ -149,13 +149,77 @@ function renderSteps() {
   $('toggleDone').className = 'btn ' + (state.done[s.n] ? 'ok' : 'pri');
   $('prev').disabled = state.pos === 0;
   $('next').disabled = state.pos >= list.length - 1;
-  $('stepInfo3d').textContent = `Korak ${s.n} · dijelovi: ${s.parts.join(', ') || '—'}`;
   highlight3D(s);
+  render2D(s);
   if (pdfDoc) showPdfPage(s.m);
 }
 
-$('prev').onclick = () => { state.pos--; save(); renderSteps(); };
-$('next').onclick = () => { state.pos++; save(); renderSteps(); };
+function go(d) {
+  const len = activeSteps().length;
+  const np = Math.min(len - 1, Math.max(0, state.pos + d));
+  if (np === state.pos) return;
+  state.pos = np; save(); renderSteps();
+}
+$('prev').onclick = () => go(-1);
+$('next').onclick = () => go(1);
+
+// prstom lijevo/desno (ignorira se dodir ide na 3D prikaz)
+function attachSwipe(el) {
+  let x0 = null, y0 = null, t0 = 0;
+  el.addEventListener('touchstart', e => {
+    if (e.target.closest('#three') || e.touches.length !== 1) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+  }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Date.now() - t0 < 800 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) go(1); else go(-1);
+    }
+  }, { passive: true });
+}
+attachSwipe($('tab-steps'));
+attachSwipe($('tab-pdf'));
+
+// 2D prikaz ormara sprijeda + točkice za poziciju u koracima
+const SVG_BODY = {
+  top: [[0, 1985, 1800, 16]],
+  base: [[0, 0, 1800, 16]],
+  sideL: [[0, 16, 16, 1969]],
+  sideR: [[1784, 16, 16, 1969]],
+  mid: [[572, 16, 16, 1969], [1212, 16, 16, 1969]],
+  frames: [[16, 1915, 1768, 70], [16, 1200, 1768, 44]],
+  shelves: [300, 600, 900, 1200, 1500].map(y => [1222, y, 562, 16]),
+  drawers: [100, 250, 400].map(y => [596, y, 608, 144]),
+  doorsLR: [[4, 20, 574, 1976], [1222, 20, 574, 1976]],
+  doorM: [[585, 782, 630, 1218]],
+  back: [],
+};
+function render2D(s) {
+  const cur = new Set(s.parts.map(p => PART_COMP[p]).filter(Boolean));
+  let out = '<rect x="0" y="0" width="1800" height="2030" fill="#f3f0ea"/>';
+  Object.entries(SVG_BODY).forEach(([key, rects]) => {
+    if (firstUse[key] === undefined || firstUse[key] > s.n) return; // još nije na redu
+    const hot = cur.has(key);
+    const fill = hot ? '#e4772a' : (key.startsWith('doors') ? '#f7f1e6' : '#d9c3a0');
+    const op = key.startsWith('doors') || key === 'doorM' ? ' fill-opacity="0.75"' : '';
+    rects.forEach(([x, y, w, h]) => {
+      const sy = 2010 - (y + h); // pretvorba iz koordinata odozdo u SVG
+      out += `<rect x="${x}" y="${sy}" width="${w}" height="${h}" fill="${fill}" stroke="#7a6a52" stroke-width="3"${op}/>`;
+    });
+  });
+  // oznaka ako korak nema dijelova (npr. samo upute)
+  if (!s.parts.length) out += '<text x="900" y="1000" text-anchor="middle" font-size="90" fill="#6b7280">Bez dijelova u ovom koraku</text>';
+  $('svg2d').innerHTML = out;
+
+  const list = activeSteps();
+  const idx = list.indexOf(s);
+  $('dots').innerHTML = list.map((x, i) => `<button class="${i === idx ? 'cur' : (state.done[x.n] ? 'done' : '')}" data-i="${i}" aria-label="Korak ${x.n}"></button>`).join('');
+  $('dots').querySelectorAll('button').forEach(b => b.onclick = () => { state.pos = +b.dataset.i; save(); renderSteps(); });
+  $('posTxt').textContent = `Korak ${s.n} · pozicija ${idx + 1} od ${list.length}` + (s.parts.length ? ` · dijelovi ${s.parts.join(', ')}` : '');
+}
 $('toggleDone').onclick = () => {
   const s = activeSteps()[state.pos];
   state.done[s.n] = !state.done[s.n];
@@ -305,14 +369,15 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   state.tab = b.dataset.tab; save();
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === b.dataset.tab));
-  if (b.dataset.tab === 'tab-3d') { if (!renderer) init3D(); setTimeout(() => renderSteps(), 50); }
+  if (b.dataset.tab === 'tab-steps') window.dispatchEvent(new Event('resize'));
   if (b.dataset.tab === 'tab-parts') renderParts();
 });
 
 function renderAll() { renderSteps(); renderParts(); }
 
-// start tab
+// start tab (stari spremljeni tab, npr. 3D, više ne postoji -> koraci)
+if (!document.getElementById(state.tab)) state.tab = 'tab-steps';
 document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === state.tab));
 document.querySelectorAll('section').forEach(x => x.classList.toggle('on', x.id === state.tab));
-if (state.tab === 'tab-3d') init3D();
+init3D();
 renderAll();

@@ -1,4 +1,4 @@
-const CACHE = 'limfjorden-v1.0.0';
+const CACHE = 'limfjorden-v1.0.1';
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
