@@ -32,7 +32,7 @@ f_inst = F(SVC, "inst", SVC); f_mp = F(SVC, "mp", MP); f_names = F(SVC, "names",
 f_idx = F(SVC, "idx", "I"); f_code = F(SVC, "code", "I"); f_fg = F(SVC, "fg", "Z"); f_res = F(SVC, "resume", "Z")
 f_ses = F(SVC, "session", MS); f_nm = F(SVC, "nm", NM); f_am = F(SVC, "am", AM); f_nz = F(SVC, "noisy", NZ); f_wl = F(SVC, "wl", WL)
 f_quiet = F(SVC, "quiet", "Z"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
-NPOL = "Landroid/app/NotificationManager$Policy;"; f_ppol = F(SVC, "prevPolicy", NPOL)
+NPOL = "Landroid/app/NotificationManager$Policy;"; f_stream = F(SVC, "stream", "I"); f_ppol = F(SVC, "prevPolicy", NPOL)
 f_web = F(MAIN, "web", WV)
 def call(n, d="()V", regs=None): return iv(SVC, n, d, regs)
 
@@ -153,6 +153,8 @@ brg.methods = [
         ("const/4", 0, 0), ("const/4", 1, 0), iv(BRG, "send", SEND, [2, 3, 0, 0, 1]), (":", "r"), ("return-void",)], annotations=[JSI]),
     Method(BRG, "setQuiet", "(Z)V", PUB, 4 + 2, [
         ("sput-boolean", 5, f_quiet),
+        ("iget-object", 0, 4, f_a), ("const/4", 1, 3), ("if-eqz", 5, "vs"), ("const/4", 1, 4), (":", "vs"),
+        iv(ACT, "setVolumeControlStream", "(I)V", [0, 1]),
         ("sget-object", 0, f_inst), ("if-eqz", 0, "r"),
         ("const-string", 0, "quiet"), ("const/4", 1, 0), ("const/4", 2, 0),
         iv(BRG, "send", SEND, [4, 0, 1, 1, 2]), (":", "r"), ("return-void",)], annotations=[JSI]),
@@ -224,7 +226,7 @@ nz.methods = [
 svc = Cls(SVC, SERV, [OPL, OEL, AFL])
 svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F")]
 svc.ifields = [("mp", MP), ("names", "[" + STR), ("urls", "[" + STR), ("idx", "I"), ("code", "I"), ("fg", "Z"),
-               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL)]
+               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL), ("stream", "I")]
 GSS = (CTX, "getSystemService", "(" + STR + ")" + OBJ)
 def eq_branch(action, target_label, reg_str=0, tmp=1, tmp2=2):
     return [("const-string", tmp, action), iv("Ljava/lang/String;", "equals", "(" + OBJ + ")Z", [tmp, reg_str]),
@@ -281,7 +283,12 @@ on_start = [
     (":", "a_pause"), call("pause", regs=[p0]), ("goto", "done"),
     (":", "a_next"), ("const/4", 1, 1), call("step", "(I)V", [p0, 1]), ("goto", "done"),
     (":", "a_prev"), ("const/4", 1, -1), call("step", "(I)V", [p0, 1]), ("goto", "done"),
-    (":", "a_quiet"), call("applyMode", regs=[p0]), ("goto", "done"),
+    (":", "a_quiet"), call("applyMode", regs=[p0]),
+    ("iget", 1, p0, f_code), ("const/4", 2, 1), ("if-eq", 1, 2, "rs"), ("const/4", 2, 2), ("if-ne", 1, 2, "done"),
+    (":", "rs"),
+    ("const/4", 1, 3), ("sget-boolean", 2, f_quiet), ("if-eqz", 2, "cmp"), ("const/4", 1, 4), (":", "cmp"),
+    ("iget", 2, p0, f_stream), ("if-eq", 1, 2, "done"),
+    call("start", regs=[p0]), ("goto", "done"),
     (":", "a_stop"), call("quit", regs=[p0]),
     (":", "done"), ("const/4", 0, 2), ("return", 0)]
 
@@ -295,7 +302,9 @@ start = [
     call("release", regs=[p0]),
     ("iget-object", 2, p0, f_wl), iv(WL, "acquire", "()V", [2]),
     ("new-instance", 2, MP), iv(MP, "<init>", "()V", [2], "invoke-direct"), ("iput-object", 2, p0, f_mp),
-    ("const/4", 3, 3), iv(MP, "setAudioStreamType", "(I)V", [2, 3]),
+    ("sget-boolean", 3, f_quiet), ("if-eqz", 3, "media"), ("const/4", 3, 4), ("goto", "stype"),
+    (":", "media"), ("const/4", 3, 3), (":", "stype"),
+    ("iput", 3, p0, f_stream), iv(MP, "setAudioStreamType", "(I)V", [2, 3]),
     ("const/4", 3, 1), iv(MP, "setWakeMode", "(" + CTX + "I)V", [2, p0, 3]),
     iv(MP, "setOnPreparedListener", "(" + OPL + ")V", [2, p0]),
     iv(MP, "setOnErrorListener", "(" + OEL + ")V", [2, p0]),

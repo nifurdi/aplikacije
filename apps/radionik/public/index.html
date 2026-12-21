@@ -52,7 +52,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap top">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.8</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v1.9</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -157,7 +157,7 @@ const N_TXT={1:'Spajam se…',2:'Uživo',3:'Pauzirano',4:'Stanica trenutno nije 
 function quietUI(){if(!NATIVE)return;const on=!!state.quiet;let acc=false;try{acc=!!RN.dndAccess()}catch(e){}
   $('qt').hidden=false;$('off').hidden=false;$('qt').setAttribute('aria-pressed',on);$('qt').title=on?'Bez prekida je uključeno':'Bez prekida je isključeno';
   $('qp').hidden=!on;$('qpBtn').hidden=acc;
-  $('qpTxt').textContent=acc?'Bez prekida je uključeno: dok radio svira, pozivi i poruke se prikazuju na ekranu, ali ne zvone i ne vibriraju. Radio svira dalje. Alarmi rade normalno.'
+  $('qpTxt').textContent=acc?'Bez prekida je uključeno: dok radio svira, pozivi i poruke se prikazuju na ekranu, ali ne zvone i ne vibriraju. Radio sada svira kroz kanal alarma, pa ga poziv ne bi trebao utišati. Glasnoću mijenjaj tipkama na mobitelu (to je sada glasnoća alarma).'
     :'Radio se ne stišava zbog poruka i drugih zvukova, ali poziv još može zazvoniti. Da pozivi i poruke budu tihi (samo na ekranu), dopusti RadioNiku „Ne ometaj”.'}
 /* Automatsko ažuriranje: pri pokretanju provjeri version.json na GitHub Pages i sam skine novu verziju */
 const UPD_URL='https://nifurdi.github.io/aplikacije/radionik/version.json';let updInfo=null,updAuto=true,updLast=0;
