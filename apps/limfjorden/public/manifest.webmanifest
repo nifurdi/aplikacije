@@ -1,0 +1,12 @@
+{
+  "name": "Limfjorden – sastavljanje ormara",
+  "short_name": "Limfjorden",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f3ef",
+  "theme_color": "#1f2937",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
