@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const KEY = 'limfjorden-state-v1';
 
 // Automatska provjera nove verzije pri svakom pokretanju (version.json se uvijek čita s mreže)
@@ -245,9 +245,13 @@ function render2D(s) {
     const fill = hot ? HOT : COLORS[key];
     const op = key.startsWith('doors') || key === 'doorM' ? ' fill-opacity="0.85"' : '';
     const stroke = hot ? '#7a2e00' : '#4b3b2a';
+    const labels = s.parts.filter(p => PART_COMP[p] === key); // brojevi dijelova koji se rade u ovom koraku
     rects.forEach(([x, y, w, h]) => {
       const sy = 2010 - (y + h); // pretvorba iz koordinata odozdo u SVG
       out += `<rect x="${x}" y="${sy}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${hot ? 8 : 3}"${op}/>`;
+      if (hot && labels.length) {
+        out += `<text x="${x + w / 2}" y="${sy + h / 2 + 40}" text-anchor="middle" font-size="110" font-weight="700" fill="#111" stroke="#fff" stroke-width="12" paint-order="stroke">${labels.join(', ')}</text>`;
+      }
     });
   });
   // oznaka ako korak nema dijelova (npr. samo upute)
@@ -258,7 +262,11 @@ function render2D(s) {
   const idx = list.indexOf(s);
   $('dots').innerHTML = list.map((x, i) => `<button class="${i === idx ? 'cur' : (state.done[x.n] ? 'done' : '')}" data-i="${i}" aria-label="Korak ${x.n}"></button>`).join('');
   $('dots').querySelectorAll('button').forEach(b => b.onclick = () => { state.pos = +b.dataset.i; save(); renderSteps(); });
-  $('posTxt').textContent = `Korak ${s.n} · pozicija ${idx + 1} od ${list.length}` + (s.parts.length ? ` · dijelovi ${s.parts.join(', ')}` : '');
+  const prep = s.parts.map(p => {
+    const pt = PARTS.find(x => x.n === p);
+    return pt ? `dio ${p} (kutija ${pt.box})` : `dio ${p}`;
+  });
+  $('posTxt').textContent = `Korak ${s.n} · pozicija ${idx + 1} od ${list.length}` + (prep.length ? ` · pripremi: ${prep.join(', ')}` : ' · bez dijelova za pripremu');
 }
 $('toggleDone').onclick = () => {
   const s = activeSteps()[state.pos];
@@ -396,7 +404,7 @@ function init3D() {
   camera.position.set(3200, 2200, 3400);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(900, 1000, 290);
-  controls.autoRotate = true; controls.autoRotateSpeed = 1.2;
+  controls.autoRotate = false; // bez automatske rotacije; model se zakreće samo prstom
   scene.add(new THREE.AmbientLight(0xffffff, 0.8));
   const dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(2000, 4000, 3000); scene.add(dl);
   Object.entries(COMP).forEach(([key, boxes]) => {
@@ -415,7 +423,6 @@ function init3D() {
     renderer.setSize(el.clientWidth, el.clientHeight);
     camera.aspect = el.clientWidth / el.clientHeight; camera.updateProjectionMatrix();
   });
-  $('rot').onclick = () => { spin = !spin; controls.autoRotate = spin; $('rot').textContent = 'Rotacija: ' + (spin ? 'uključeno' : 'isključeno'); };
   animate();
 }
 function animate() {
