@@ -31,7 +31,7 @@ def ctor_super(sup, extra=()):
 f_inst = F(SVC, "inst", SVC); f_mp = F(SVC, "mp", MP); f_names = F(SVC, "names", "[" + STR); f_urls = F(SVC, "urls", "[" + STR)
 f_idx = F(SVC, "idx", "I"); f_code = F(SVC, "code", "I"); f_fg = F(SVC, "fg", "Z"); f_res = F(SVC, "resume", "Z")
 f_ses = F(SVC, "session", MS); f_nm = F(SVC, "nm", NM); f_am = F(SVC, "am", AM); f_nz = F(SVC, "noisy", NZ); f_wl = F(SVC, "wl", WL)
-f_quiet = F(SVC, "quiet", "Z"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
+f_quiet = F(SVC, "quiet", "Z"); f_bt = F(SVC, "bt", "Z"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
 NPOL = "Landroid/app/NotificationManager$Policy;"; f_stream = F(SVC, "stream", "I");
 DEV, ADC, ADI = PK + "Dev;", "Landroid/media/AudioDeviceCallback;", "Landroid/media/AudioDeviceInfo;"; f_dev = F(SVC, "dev", DEV); f_ds = F(DEV, "s", SVC); f_ppol = F(SVC, "prevPolicy", NPOL)
 f_web = F(MAIN, "web", WV)
@@ -153,8 +153,18 @@ brg.methods = [
         ("sget-object", 0, f_inst), ("if-eqz", 0, "r"),
         ("const/4", 0, 0), ("const/4", 1, 0), iv(BRG, "send", SEND, [2, 3, 0, 0, 1]), (":", "r"), ("return-void",)], annotations=[JSI]),
     Method(BRG, "setQuiet", "(Z)V", PUB, 4 + 2, [
-        ("sput-boolean", 5, f_quiet),
+        ("sput-boolean", 5, f_quiet), ("const/4", 0, 0), ("sput-boolean", 0, f_bt),
         ("iget-object", 0, 4, f_a), ("const/4", 1, 3), ("if-eqz", 5, "vs"), ("const/4", 1, 4), (":", "vs"),
+        iv(ACT, "setVolumeControlStream", "(I)V", [0, 1]),
+        ("sget-object", 0, f_inst), ("if-eqz", 0, "r"),
+        ("const-string", 0, "quiet"), ("const/4", 1, 0), ("const/4", 2, 0),
+        iv(BRG, "send", SEND, [4, 0, 1, 1, 2]), (":", "r"), ("return-void",)], annotations=[JSI]),
+    Method(BRG, "setMode", "(I)V", PUB, 4 + 2, [
+        ("const/4", 0, 0), ("const/4", 1, 0), ("if-eqz", 5, "q0"), ("const/4", 0, 1), (":", "q0"),
+        ("sput-boolean", 0, f_quiet),
+        ("const/4", 2, 2), ("if-ne", 5, 2, "b0"), ("const/4", 1, 1), (":", "b0"),
+        ("sput-boolean", 1, f_bt),
+        ("iget-object", 0, 4, f_a), ("const/4", 1, 3), ("const/4", 2, 1), ("if-ne", 5, 2, "vs"), ("const/4", 1, 4), (":", "vs"),
         iv(ACT, "setVolumeControlStream", "(I)V", [0, 1]),
         ("sget-object", 0, f_inst), ("if-eqz", 0, "r"),
         ("const-string", 0, "quiet"), ("const/4", 1, 0), ("const/4", 2, 0),
@@ -232,7 +242,7 @@ dev.methods = [
 
 # ------------------------------------------------------------------ Service
 svc = Cls(SVC, SERV, [OPL, OEL, AFL])
-svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F")]
+svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F"), ("bt", "Z")]
 svc.ifields = [("mp", MP), ("names", "[" + STR), ("urls", "[" + STR), ("idx", "I"), ("code", "I"), ("fg", "Z"),
                ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL), ("stream", "I"), ("dev", DEV)]
 GSS = (CTX, "getSystemService", "(" + STR + ")" + OBJ)
@@ -294,10 +304,11 @@ on_start = [
     (":", "a_pause"), call("pause", regs=[p0]), ("goto", "done"),
     (":", "a_next"), ("const/4", 1, 1), call("step", "(I)V", [p0, 1]), ("goto", "done"),
     (":", "a_prev"), ("const/4", 1, -1), call("step", "(I)V", [p0, 1]), ("goto", "done"),
-    (":", "a_quiet"), call("applyMode", regs=[p0]),
+    (":", "a_quiet"), call("applyMode", regs=[p0]), call("route", regs=[p0]),
     ("iget", 1, p0, f_code), ("const/4", 2, 1), ("if-eq", 1, 2, "rs"), ("const/4", 2, 2), ("if-ne", 1, 2, "done"),
     (":", "rs"),
-    ("const/4", 1, 3), ("sget-boolean", 2, f_quiet), ("if-eqz", 2, "cmp"), ("const/4", 1, 4), (":", "cmp"),
+    ("const/4", 1, 3), ("sget-boolean", 2, f_quiet), ("if-eqz", 2, "cmp"), ("sget-boolean", 2, f_bt), ("if-nez", 2, "cmp"),
+    ("const/4", 1, 4), (":", "cmp"),
     ("iget", 2, p0, f_stream), ("if-eq", 1, 2, "done"),
     call("start", regs=[p0]), ("goto", "done"),
     (":", "a_stop"), call("quit", regs=[p0]),
@@ -313,7 +324,8 @@ start = [
     call("release", regs=[p0]),
     ("iget-object", 2, p0, f_wl), iv(WL, "acquire", "()V", [2]),
     ("new-instance", 2, MP), iv(MP, "<init>", "()V", [2], "invoke-direct"), ("iput-object", 2, p0, f_mp),
-    ("sget-boolean", 3, f_quiet), ("if-eqz", 3, "media"), ("const/4", 3, 4), ("goto", "stype"),
+    ("sget-boolean", 3, f_quiet), ("if-eqz", 3, "media"), ("sget-boolean", 3, f_bt), ("if-nez", 3, "media"),
+    ("const/4", 3, 4), ("goto", "stype"),
     (":", "media"), ("const/4", 3, 3), (":", "stype"),
     ("iput", 3, p0, f_stream), iv(MP, "setAudioStreamType", "(I)V", [2, 3]),
     call("route", regs=[p0]),
@@ -477,6 +489,7 @@ apply_mode = [
     ("const/4", 2, 1), ("if-eq", 1, 2, "on"), ("const/4", 2, 2), ("if-eq", 1, 2, "on"), ("goto", "off"),
     (":", "on"),
     ("iget-object", 1, p0, f_am), iv(AM, "abandonAudioFocus", "(" + AFL + ")I", [1, p0]),
+    ("sget-boolean", 1, f_bt), ("if-nez", 1, "off"),
     ("iget-boolean", 1, p0, f_dnd), ("if-nez", 1, "r"),
     ("iget-object", 1, p0, f_nm),
     (":", "t1s"),

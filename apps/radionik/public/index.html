@@ -52,7 +52,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap top">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.0</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.1</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -124,6 +124,9 @@ h2 small{font-weight:400;font-size:14px;color:var(--mute)}
 .qt i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7a6a5c;margin-right:8px;vertical-align:1px}
 .qt[aria-pressed=true] i{background:#fff}
 .qt.off:active{background:#3a3029}
+.qg{display:flex;flex-direction:column;gap:4px}.ql{font-size:13px;color:#c8b9a9;line-height:1}.qbs{display:flex;gap:8px;flex-wrap:wrap}
+.qt svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#off{align-self:flex-end;width:44px;padding:0;font-size:20px;margin-left:auto}.qt{padding:0 12px}
 .vol input{width:100%;accent-color:#ff5a3c}
 @media(max-width:600px){.vol{flex:1 1 100%;order:5}}
 </style>
@@ -132,8 +135,8 @@ h2 small{font-weight:400;font-size:14px;color:var(--mute)}
     <button class="pp" id="pp" aria-label="Pokreni ili zaustavi" disabled>▶</button>
     <div class="now"><b id="nowName">Ništa ne svira</b><span id="nowStat"><span class="eq"><i></i><i></i><i></i><i></i></span><em id="stat">Odaberi stanicu s liste</em></span></div>
     <div class="nav"><button id="prev" aria-label="Prethodna stanica">⏮</button><button id="next" aria-label="Sljedeća stanica">⏭</button></div>
-    <button class="qt" id="qt" aria-pressed="false" hidden><i></i>Bez prekida</button>
-    <button class="qt off" id="off" hidden aria-label="Ugasi aplikaciju">⏻ Ugasi</button>
+    <div class="qg" id="qg" hidden><span class="ql">Bez prekida</span><div class="qbs"><button class="qt" id="qMob" aria-pressed="false" title="Bez prekida na zvučniku mobitela"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Zvučnik</button><button class="qt" id="qBt" aria-pressed="false" title="Bez prekida preko Bluetootha (kućno kino)"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>Bluetooth</button></div></div>
+    <button class="qt off" id="off" hidden aria-label="Ugasi aplikaciju" title="Ugasi aplikaciju">⏻</button>
     <label class="vol"><span aria-hidden="true">🔊</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Glasnoća"></label>
   </div>
 </div>
@@ -152,13 +155,15 @@ const nLists=()=>{const L=state.stations;return[L.map(x=>x.name.replace(/\s+/g,'
 function nativePlay(s){const[n,u]=nLists();RN.play(n,u,state.stations.indexOf(s))}
 function syncNative(){if(!NATIVE||!nCode)return;const[n,u]=nLists();RN.setList(n,u,cur?state.stations.findIndex(x=>x.id===cur.id):-1)}
 const N_TXT={1:'Spajam se…',2:'Uživo',3:'Pauzirano',4:'Stanica trenutno nije dostupna'};
-/* Bez prekida: radio se ne stišava i ne pauzira; uz dozvolu Android je dok radio svira u „Ne ometaj”:
-   pozivi i poruke se PRIKAZUJU na ekranu, ali bez zvona i vibracije. Alarmi rade. */
-function quietUI(){if(!NATIVE)return;const on=!!state.quiet;let acc=false;try{acc=!!RN.dndAccess()}catch(e){}
-  $('qt').hidden=false;$('off').hidden=false;$('qt').setAttribute('aria-pressed',on);$('qt').title=on?'Bez prekida je uključeno':'Bez prekida je isključeno';
-  $('qp').hidden=!on;$('qpBtn').hidden=acc;
-  $('qpTxt').textContent=acc?'Bez prekida je uključeno: dok radio svira, pozivi i poruke se prikazuju na ekranu, ali ne zvone i ne vibriraju. Radio svira kroz kanal alarma, pa ga poziv ne bi trebao utišati, a kad je spojen Bluetooth (kućno kino, zvučnik, auto) ili slušalice, ide na njih. Glasnoću mijenjaj tipkama na mobitelu (glasnoća alarma).'
-    :'Radio se ne stišava zbog poruka i drugih zvukova, ali poziv još može zazvoniti. Da pozivi i poruke budu tihi (samo na ekranu), dopusti RadioNiku „Ne ometaj”.'}
+/* Bez prekida (mode): 0 = isključeno, 1 = Zvučnik (kanal alarma + „Ne ometaj”: pozivi i poruke samo na ekranu),
+   2 = Bluetooth (kanal medija na kućnom kinu; pozivi zvone, radio i za razgovora ostaje na Bluetoothu ako mobitel dopusti) */
+function quietUI(){if(!NATIVE)return;const m=state.mode|0;let acc=false;try{acc=!!RN.dndAccess()}catch(e){}
+  $('qg').hidden=false;$('off').hidden=false;$('qMob').setAttribute('aria-pressed',m===1);$('qBt').setAttribute('aria-pressed',m===2);
+  $('qp').hidden=!m;$('qpBtn').hidden=m!==1||acc;
+  $('qpTxt').textContent=m===2?'Bluetooth: radio svira na kućnom kinu, poruke ga ne stišavaju, pozivi zvone. Savjet: u Bluetooth postavkama kućnog kina isključi „Pozivi”.'
+    :acc?'Zvučnik: pozivi i poruke se samo prikazuju, bez zvona i vibracije. Glasnoću mijenjaš tipkama mobitela (glasnoća alarma).'
+    :'Zvučnik: da pozivi i poruke budu tihi (samo na ekranu), dopusti RadioNiku „Ne ometaj”.'}
+function sendMode(){const m=state.mode|0;try{RN.setMode?RN.setMode(m):RN.setQuiet(m>0)}catch(e){}}
 /* Automatsko ažuriranje: pri pokretanju provjeri version.json na GitHub Pages i sam skine novu verziju */
 const UPD_URL='https://nifurdi.github.io/aplikacije/radionik/version.json';let updInfo=null,updAuto=true,updLast=0;
 function updShow(t,btn){$('upd').hidden=false;$('updTxt').textContent=t;$('updBtn').hidden=!btn}
@@ -169,7 +174,7 @@ window.rnUpd=st=>{updShow(st===3?'Instalacija je otkazana.':'Instalacija nije us
 async function updCheck(){if(!NATIVE||!RN.ver)return;updLast=Date.now();
   try{const r=await fetch(UPD_URL+'?t='+Date.now(),{cache:'no-store'});const v=await r.json();
     if(v&&v.code>RN.ver()&&v.apk){updInfo=v;if(updAuto){updAuto=false;updRun()}else updShow('Dostupna je nova verzija v'+v.verzija+'.',true)}}catch(e){}}
-function setQuiet(on){state.quiet=on;save();try{RN.setQuiet(on)}catch(e){}quietUI()}
+function setMode(m){state.mode=(state.mode|0)===m?0:m;delete state.quiet;save();sendMode();quietUI()}
 window.rnState=(code,idx)=>{nCode=code;const s=state.stations[idx];
   if(code&&s){cur=s;if(state.last!==s.id){state.last=s.id;store()}$('nowName').textContent=s.name;$('pp').disabled=false}
   if(code===4&&cur&&cur.urls.length>1&&!retried){retried=true;cur.urls.push(cur.urls.shift());save();nativePlay(cur);return}
@@ -328,12 +333,12 @@ function stop(){if(NATIVE){RN.cmd('stop');cur=null;$('nowName').textContent='Ni�
 function step(d){const L=state.stations;if(!L.length)return;if(NATIVE&&nCode){RN.cmd(d>0?'next':'prev');return}let i=cur?L.findIndex(s=>s.id===cur.id):-1;i=(i+d+L.length)%L.length;play(L[i])}
 
 $('pp').onclick=()=>{if(!cur)return;if(NATIVE){nCode===0||nCode===4?play(cur):RN.cmd('toggle');return}audio.paused?resume():pause()};
-$('qt').onclick=()=>setQuiet(!state.quiet);
+$('qMob').onclick=()=>setMode(1);$('qBt').onclick=()=>setMode(2);
 $('updBtn').onclick=updRun;
 $('qpBtn').onclick=()=>{try{RN.openDnd()}catch(e){}};
 $('off').onclick=()=>{try{RN.exit()}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-updLast>3600e3)updCheck()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NATIVE){try{RN.setQuiet(!!state.quiet)}catch(e){}quietUI()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NATIVE){sendMode();quietUI()}});
 /* stalno vidljiv klizač za listu stanica (vuče se prstom) */
 const scr=$('scr'),sb=$('sb');let sbDrag=null;
 function sbUpd(){const sh=scr.scrollHeight,ch=scr.clientHeight;if(sh<=ch+2){sb.hidden=true;return}sb.hidden=false;
@@ -369,7 +374,8 @@ audio.volume=state.vol;$('vol').value=state.vol;
 render();
 const last=state.stations.find(s=>s.id===state.last);
 if(last){cur=last;$('nowName').textContent=last.name;$('pp').disabled=false;setStat('Zadnja stanica — pritisni ▶');render();updateSession()}
-if(NATIVE){nVol(state.vol);try{RN.setQuiet(!!state.quiet)}catch(e){}quietUI();updCheck()}
+if(state.mode===undefined&&state.quiet)state.mode=1;
+if(NATIVE){nVol(state.vol);sendMode();quietUI();updCheck()}
 else{$('getApk').hidden=location.protocol!=='https:';if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(NATIVE){try{const st=RN.state();if(st){const[c,i]=st.split(',').map(Number);rnState(c,i)}}catch(e){}}
 }
