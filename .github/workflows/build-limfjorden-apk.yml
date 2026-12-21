@@ -1,0 +1,47 @@
+name: Izrada APK (Limfjorden)
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/limfjorden/**', '.github/workflows/build-limfjorden-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Android SDK
+        run: |
+          SDKM=$(find "$ANDROID_HOME" -path '*cmdline-tools*' -name sdkmanager -type f | head -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0"
+      - name: Kopiraj web aplikaciju u APK
+        working-directory: apps/limfjorden
+        run: |
+          rm -rf android/app/src/main/assets
+          mkdir -p android/app/src/main/assets
+          cp -r public/. android/app/src/main/assets/
+      - name: Izgradi APK
+        working-directory: apps/limfjorden/android
+        run: gradle :app:assembleDebug --no-daemon
+      - name: Objavi na Releases
+        working-directory: apps/limfjorden
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(python3 -c "import json;print(json.load(open('app.json',encoding='utf-8'))['verzija'])")
+          TAG="limfjorden-v$VER"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "Limfjorden-$VER.apk"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Limfjorden $VER" --notes "Limfjorden $VER za Android."
+          gh release upload "$TAG" "Limfjorden-$VER.apk" --clobber
