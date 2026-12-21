@@ -52,7 +52,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap top">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.3</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.4</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -159,8 +159,9 @@ const N_TXT={1:'Spajam se…',2:'Uživo',3:'Pauzirano',4:'Stanica trenutno nije 
    2 = Bluetooth (kanal medija na kućnom kinu; pozivi zvone, radio i za razgovora ostaje na Bluetoothu ako mobitel dopusti) */
 function quietUI(){if(!NATIVE)return;const m=state.mode|0;let acc=false;try{acc=!!RN.dndAccess()}catch(e){}
   $('qg').hidden=false;$('off').hidden=false;$('qMob').setAttribute('aria-pressed',m===1);$('qBt').setAttribute('aria-pressed',m===2);
-  $('qp').hidden=!m;$('qpBtn').hidden=m!==1||acc;
-  $('qpTxt').textContent=m===2?'Bluetooth: radio svira kao obična glazba na spojenom uređaju (kućno kino), poruke i drugi zvukovi ga ne stišavaju, pozivi normalno zvone.'
+  $('qp').hidden=!m;$('qpBtn').hidden=!m||acc;
+  $('qpTxt').textContent=m===2?(acc?'Bluetooth: radio svira na spojenom uređaju (kućno kino). Dok svira, zvono je na „Bez zvuka”: poziv se vidi na ekranu, ali ne zvoni i ne stišava radio.'
+      :'Bluetooth: da poziv ne zvoni i ne stiša radio, dopusti RadioNiku pristup „Ne ometaj” (koristi se samo za utišavanje zvona).')
     :acc?'Zvučnik: pozivi i poruke se samo prikazuju, bez zvona i vibracije. Glasnoću mijenjaš tipkama mobitela (glasnoća alarma).'
     :'Zvučnik: da pozivi i poruke budu tihi (samo na ekranu), dopusti RadioNiku „Ne ometaj”.'}
 function sendMode(){const m=state.mode|0;try{RN.setMode?RN.setMode(m):RN.setQuiet(m>0)}catch(e){}}

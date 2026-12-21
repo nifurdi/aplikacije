@@ -31,7 +31,7 @@ def ctor_super(sup, extra=()):
 f_inst = F(SVC, "inst", SVC); f_mp = F(SVC, "mp", MP); f_names = F(SVC, "names", "[" + STR); f_urls = F(SVC, "urls", "[" + STR)
 f_idx = F(SVC, "idx", "I"); f_code = F(SVC, "code", "I"); f_fg = F(SVC, "fg", "Z"); f_res = F(SVC, "resume", "Z")
 f_ses = F(SVC, "session", MS); f_nm = F(SVC, "nm", NM); f_am = F(SVC, "am", AM); f_nz = F(SVC, "noisy", NZ); f_wl = F(SVC, "wl", WL)
-f_quiet = F(SVC, "quiet", "Z"); f_bt = F(SVC, "bt", "Z"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
+f_quiet = F(SVC, "quiet", "Z"); f_bt = F(SVC, "bt", "Z"); f_rng = F(SVC, "rng", "Z"); f_prr = F(SVC, "prevRinger", "I"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
 NPOL = "Landroid/app/NotificationManager$Policy;"; f_stream = F(SVC, "stream", "I");
 DEV, ADC, ADI = PK + "Dev;", "Landroid/media/AudioDeviceCallback;", "Landroid/media/AudioDeviceInfo;"; f_dev = F(SVC, "dev", DEV); f_ds = F(DEV, "s", SVC); f_ppol = F(SVC, "prevPolicy", NPOL)
 f_web = F(MAIN, "web", WV)
@@ -244,7 +244,7 @@ dev.methods = [
 svc = Cls(SVC, SERV, [OPL, OEL, AFL])
 svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F"), ("bt", "Z")]
 svc.ifields = [("mp", MP), ("names", "[" + STR), ("urls", "[" + STR), ("idx", "I"), ("code", "I"), ("fg", "Z"),
-               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL), ("stream", "I"), ("dev", DEV)]
+               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL), ("stream", "I"), ("dev", DEV), ("rng", "Z"), ("prevRinger", "I")]
 GSS = (CTX, "getSystemService", "(" + STR + ")" + OBJ)
 def eq_branch(action, target_label, reg_str=0, tmp=1, tmp2=2):
     return [("const-string", tmp, action), iv("Ljava/lang/String;", "equals", "(" + OBJ + ")Z", [tmp, reg_str]),
@@ -489,7 +489,11 @@ apply_mode = [
     ("const/4", 2, 1), ("if-eq", 1, 2, "on"), ("const/4", 2, 2), ("if-eq", 1, 2, "on"), ("goto", "off"),
     (":", "on"),
     ("iget-object", 1, p0, f_am), iv(AM, "abandonAudioFocus", "(" + AFL + ")I", [1, p0]),
-    ("sget-boolean", 1, f_bt), ("if-nez", 1, "off"),
+    ("sget-boolean", 1, f_bt), ("if-eqz", 1, "mob"),
+    # Bluetooth: bez „Ne ometaj”, samo zvono na „Bez zvuka” dok radio svira
+    call("unDnd", regs=[p0]), call("ring", regs=[p0]), ("return-void",),
+    (":", "mob"),
+    call("unRing", regs=[p0]),
     ("iget-boolean", 1, p0, f_dnd), ("if-nez", 1, "r"),
     ("iget-object", 1, p0, f_nm),
     (":", "t1s"),
@@ -504,22 +508,40 @@ apply_mode = [
     (":", "t1e"),
     (":", "r"), ("return-void",),
     (":", "off"),
-    ("iget-boolean", 1, p0, f_dnd), ("if-eqz", 1, "f"),
-    ("const/4", 1, 0), ("iput-boolean", 1, p0, f_dnd),
-    ("iget-object", 1, p0, f_nm),
-    (":", "t2s"),
-    ("iget-object", 2, p0, f_ppol), ("if-eqz", 2, "nopol"), iv(NM, "setNotificationPolicy", "(" + NPOL + ")V", [1, 2]),
-    (":", "nopol"),
-    ("iget", 2, p0, f_prev), ("if-nez", 2, "okp"), ("const/4", 2, 1), (":", "okp"),
-    iv(NM, "setInterruptionFilter", "(I)V", [1, 2]),
-    (":", "t2e"),
-    (":", "f"),
+    call("unDnd", regs=[p0]), call("unRing", regs=[p0]),
     ("sget-boolean", 0, f_quiet), ("if-nez", 0, "r2"),
     ("iget", 1, p0, f_code), ("const/4", 2, 1), ("if-eq", 1, 2, "req"), ("const/4", 2, 2), ("if-eq", 1, 2, "req"),
     (":", "r2"), ("return-void",),
     (":", "req"), ("iget-object", 1, p0, f_am), ("const/4", 2, 3), ("const/4", 3, 1),
     iv(AM, "requestAudioFocus", "(" + AFL + "II)I", [1, p0, 2, 3]), ("return-void",),
-    (":", "h"), ("goto", "f")]
+    (":", "h"), ("return-void",)]
+L = 3; p0 = L
+un_dnd = [
+    ("iget-boolean", 0, p0, f_dnd), ("if-eqz", 0, "r"), ("const/4", 0, 0), ("iput-boolean", 0, p0, f_dnd),
+    ("iget-object", 1, p0, f_nm),
+    (":", "ts"),
+    ("iget-object", 2, p0, f_ppol), ("if-eqz", 2, "np"), iv(NM, "setNotificationPolicy", "(" + NPOL + ")V", [1, 2]),
+    (":", "np"), ("iget", 2, p0, f_prev), ("if-nez", 2, "ok"), ("const/4", 2, 1), (":", "ok"),
+    iv(NM, "setInterruptionFilter", "(I)V", [1, 2]),
+    (":", "te"),
+    (":", "r"), ("return-void",), (":", "h"), ("return-void",)]
+ring = [  # zvono na „Bez zvuka” (RINGER_MODE_SILENT), staro se pamti
+    ("iget-boolean", 0, p0, f_rng), ("if-nez", 0, "r"),
+    ("iget-object", 1, p0, f_nm),
+    (":", "ts"),
+    iv(NM, "isNotificationPolicyAccessGranted", "()Z", [1]), ("move-result", 0), ("if-eqz", 0, "r"),
+    ("iget-object", 1, p0, f_am), iv(AM, "getRingerMode", "()I", [1]), ("move-result", 0), ("iput", 0, p0, f_prr),
+    ("const/4", 0, 0), iv(AM, "setRingerMode", "(I)V", [1, 0]),
+    ("const/4", 0, 1), ("iput-boolean", 0, p0, f_rng),
+    (":", "te"),
+    (":", "r"), ("return-void",), (":", "h"), ("return-void",)]
+un_ring = [
+    ("iget-boolean", 0, p0, f_rng), ("if-eqz", 0, "r"), ("const/4", 0, 0), ("iput-boolean", 0, p0, f_rng),
+    ("iget-object", 1, p0, f_am), ("iget", 2, p0, f_prr),
+    (":", "ts"), iv(AM, "setRingerMode", "(I)V", [1, 2]), (":", "te"),
+    (":", "r"), ("return-void",), (":", "h"), ("return-void",)]
+L = 4; p0 = L
+
 
 # Bez prekida + Bluetooth/kabel: radio (kanal alarma) se šalje na spojeni vanjski uređaj, ne na zvučnik mobitela
 L = 6; p0 = L
@@ -573,7 +595,10 @@ svc.methods = [
     Method(SVC, "extDev", "()" + ADI, PUB, 7, ext_dev),
     Method(SVC, "route", "()V", PUB, 3, route, tries=[("ts", "te", "h")]),
     Method(SVC, "unreg", "()V", PUB, 3, unreg),
-    Method(SVC, "applyMode", "()V", PUB, 5, apply_mode, tries=[("t1s", "t1e", "h"), ("t2s", "t2e", "h")]),
+    Method(SVC, "applyMode", "()V", PUB, 5, apply_mode, tries=[("t1s", "t1e", "h")]),
+    Method(SVC, "unDnd", "()V", PUB, 4, un_dnd, tries=[("ts", "te", "h")]),
+    Method(SVC, "ring", "()V", PUB, 4, ring, tries=[("ts", "te", "h")]),
+    Method(SVC, "unRing", "()V", PUB, 4, un_ring, tries=[("ts", "te", "h")]),
 ]
 next(m for m in svc.methods if m.name == "start").tries = [("ts", "te", "h")]
 
