@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const KEY = 'limfjorden-state-v1';
 
 document.getElementById('ver').textContent = APP_VERSION;
@@ -183,6 +183,17 @@ function attachSwipe(el) {
 attachSwipe($('tab-steps'));
 attachSwipe($('tab-pdf'));
 
+// Boje dijelova (jasno razlikovane) i nazivi za legendu
+const COLORS = {
+  top: '#5b7c99', base: '#6b4f3a', sideL: '#c8a27a', sideR: '#c8a27a', mid: '#9aa5b1',
+  frames: '#7fa36b', shelves: '#e6d28a', drawers: '#8fb8de', doorsLR: '#f2eee6', doorM: '#c9a7d6', back: '#d9d4c7',
+};
+const HOT = '#ff6b00';
+const LEG = {
+  top: 'Gornja ploča', base: 'Donja ploča', sideL: 'Bočna lijeva', sideR: 'Bočna desna', mid: 'Pregrade',
+  frames: 'Letve i okviri', shelves: 'Police', drawers: 'Ladice', doorsLR: 'Vrata lijevo/desno', doorM: 'Srednja vrata', back: 'Leđa',
+};
+
 // 2D prikaz ormara sprijeda + točkice za poziciju u koracima
 const SVG_BODY = {
   top: [[0, 1985, 1800, 16]],
@@ -203,11 +214,12 @@ function render2D(s) {
   Object.entries(SVG_BODY).forEach(([key, rects]) => {
     if (firstUse[key] === undefined || firstUse[key] > s.n) return; // još nije na redu
     const hot = cur.has(key);
-    const fill = hot ? '#e4772a' : (key.startsWith('doors') ? '#f7f1e6' : '#d9c3a0');
-    const op = key.startsWith('doors') || key === 'doorM' ? ' fill-opacity="0.75"' : '';
+    const fill = hot ? HOT : COLORS[key];
+    const op = key.startsWith('doors') || key === 'doorM' ? ' fill-opacity="0.85"' : '';
+    const stroke = hot ? '#7a2e00' : '#4b3b2a';
     rects.forEach(([x, y, w, h]) => {
       const sy = 2010 - (y + h); // pretvorba iz koordinata odozdo u SVG
-      out += `<rect x="${x}" y="${sy}" width="${w}" height="${h}" fill="${fill}" stroke="#7a6a52" stroke-width="3"${op}/>`;
+      out += `<rect x="${x}" y="${sy}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${hot ? 8 : 3}"${op}/>`;
     });
   });
   // oznaka ako korak nema dijelova (npr. samo upute)
@@ -330,9 +342,10 @@ function init3D() {
   Object.entries(COMP).forEach(([key, boxes]) => {
     const g = new THREE.Group();
     boxes.forEach(([w, h, d, x, y, z]) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: 0xd9c3a0 }));
+      const base = new THREE.Color(COLORS[key]);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: base }));
       mesh.position.set(x, y, z);
-      mesh.userData.base = 0xd9c3a0;
+      mesh.userData.base = base.clone();
       g.add(mesh);
     });
     scene.add(g); groups[key] = g;
@@ -358,7 +371,7 @@ function highlight3D(s) {
     g.visible = visible;
     g.children.forEach(m => {
       const hot = current.has(key);
-      m.material.color.setHex(hot ? 0xe4772a : m.userData.base);
+      m.material.color.set(hot ? HOT : m.userData.base);
       m.material.emissive = new THREE.Color(hot ? 0x552200 : 0x000000);
     });
   });
@@ -374,6 +387,10 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 });
 
 function renderAll() { renderSteps(); renderParts(); }
+
+// legenda boja ispod 2D prikaza
+$('legend').innerHTML = Object.keys(LEG).map(k => `<span class="leg"><i style="background:${COLORS[k]}"></i>${LEG[k]}</span>`).join('') +
+  `<span class="leg"><i style="background:${HOT}"></i>Dijelovi trenutnog koraka</span>`;
 
 // start tab (stari spremljeni tab, npr. 3D, više ne postoji -> koraci)
 if (!document.getElementById(state.tab)) state.tab = 'tab-steps';

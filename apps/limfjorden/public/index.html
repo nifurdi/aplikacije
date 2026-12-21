@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f2937">
-<title>Limfjorden · sastavljanje ormara v1.0.1</title>
+<title>Limfjorden · sastavljanje ormara v1.0.2</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -38,7 +38,11 @@
   label.cb input { width:20px; height:20px; }
   label.cb.done span { text-decoration:line-through; color:var(--mut); }
   #three { width:100%; height:52vh; min-height:300px; background:#e9e6df; border-radius:14px; touch-action:none; }
+  #stepCard { height:300px; overflow-y:auto; }
   #svg2d { width:100%; max-width:420px; display:block; margin:0 auto; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 12px; justify-content:center; margin-top:10px; font-size:12px; color:var(--mut); }
+  .leg { display:inline-flex; align-items:center; gap:5px; }
+  .leg i { width:12px; height:12px; border-radius:3px; border:1px solid #4b3b2a; display:inline-block; }
   .dots { display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-top:10px; }
   .dots button { width:14px; height:14px; border-radius:50%; border:0; padding:0; background:#d1d5db; }
   .dots button.done { background:var(--ok); }
@@ -61,7 +65,7 @@
 <body>
 <header>
   <h1>Limfjorden · sastavljanje ormara</h1>
-  <small>JYSK · 1800 × 581 × 2001 mm · verzija <span id="ver">1.0.1</span></small>
+  <small>JYSK · 1800 × 581 × 2001 mm · verzija <span id="ver">1.0.2</span></small>
 </header>
 
 <main>
@@ -103,6 +107,7 @@
     <div class="card">
       <div class="row" style="justify-content:space-between"><strong>Položaj u ormaru (2D, pogled sprijeda)</strong></div>
       <svg id="svg2d" viewBox="0 0 1800 2030" xmlns="http://www.w3.org/2000/svg" aria-label="Prikaz ormara sprijeda"></svg>
+      <div class="legend" id="legend"></div>
       <div class="dots" id="dots"></div>
       <div class="muted" id="posTxt" style="text-align:center;margin-top:6px"></div>
     </div>
@@ -142,7 +147,7 @@
     <div class="card" id="pdfwrap"><canvas id="pdfcanvas"></canvas><div class="muted" id="pdfMsg">Nije učitan PDF.</div></div>
   </section>
 
-  <footer>Verzija <span id="ver2">1.0.1</span> · nadogradnje se instaliraju preko postojeće aplikacije</footer>
+  <footer>Verzija <span id="ver2">1.0.2</span> · nadogradnje se instaliraju preko postojeće aplikacije</footer>
 </main>
 
 <nav>
