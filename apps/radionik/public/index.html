@@ -52,7 +52,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap top">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.6</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.7</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -143,7 +143,7 @@ h2 small{font-weight:400;font-size:14px;color:var(--mute)}
 
 <script>window.onerror=function(m,s,l,c){var e=document.getElementById('hint');if(e){e.textContent='Greška u aplikaciji: '+m+' (red '+l+'). Pošalji ovu poruku.';e.className='hint err'}};</script>
 <script>
-{
+(function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='radionik.v1';
@@ -380,7 +380,7 @@ if(state.mode===undefined&&state.quiet)state.mode=1;
 if(NATIVE){nVol(state.vol);sendMode();quietUI();updCheck()}
 else{$('getApk').hidden=location.protocol!=='https:';if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(NATIVE){try{const st=RN.state();if(st){const[c,i]=st.split(',').map(Number);rnState(c,i)}}catch(e){}}
-}
+})();
 </script>
 </body>
 </html>
