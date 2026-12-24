@@ -31,7 +31,11 @@ def ctor_super(sup, extra=()):
 f_inst = F(SVC, "inst", SVC); f_mp = F(SVC, "mp", MP); f_names = F(SVC, "names", "[" + STR); f_urls = F(SVC, "urls", "[" + STR)
 f_idx = F(SVC, "idx", "I"); f_code = F(SVC, "code", "I"); f_fg = F(SVC, "fg", "Z"); f_res = F(SVC, "resume", "Z")
 f_ses = F(SVC, "session", MS); f_nm = F(SVC, "nm", NM); f_am = F(SVC, "am", AM); f_nz = F(SVC, "noisy", NZ); f_wl = F(SVC, "wl", WL)
-f_quiet = F(SVC, "quiet", "Z"); f_bt = F(SVC, "bt", "Z"); f_rng = F(SVC, "rng", "Z"); f_prr = F(SVC, "prevRinger", "I"); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
+f_quiet = F(SVC, "quiet", "Z"); f_bt = F(SVC, "bt", "Z"); f_rng = F(SVC, "rng", "Z"); f_prr = F(SVC, "prevRinger", "I");
+TICK, HND, PWL = PK + "Tick;", "Landroid/os/Handler;", "Landroid/os/PowerManager$WakeLock;"
+OCL = "Landroid/media/MediaPlayer$OnCompletionListener;"
+f_want = F(SVC, "want", "Z"); f_stuck = F(SVC, "stuck", "I"); f_fails = F(SVC, "fails", "I")
+f_hnd = F(SVC, "hnd", HND); f_tk = F(SVC, "tk", TICK); f_pwl = F(SVC, "pwl", PWL); f_ts = F(TICK, "s", SVC); f_vol = F(SVC, "vol", "F"); f_dnd = F(SVC, "dnd", "Z"); f_prev = F(SVC, "prevFilter", "I")
 NPOL = "Landroid/app/NotificationManager$Policy;"; f_stream = F(SVC, "stream", "I");
 DEV, ADC, ADI = PK + "Dev;", "Landroid/media/AudioDeviceCallback;", "Landroid/media/AudioDeviceInfo;"; f_dev = F(SVC, "dev", DEV); f_ds = F(DEV, "s", SVC); f_ppol = F(SVC, "prevPolicy", NPOL)
 f_web = F(MAIN, "web", WV)
@@ -240,11 +244,17 @@ dev.methods = [
     Method(DEV, "onAudioDevicesRemoved", "([" + ADI + ")V", PUB, 3, [("iget-object", 0, 1, f_ds), call("route", regs=[0]), ("return-void",)]),
 ]
 
+tick_cls = Cls(TICK, OBJ, ["Ljava/lang/Runnable;"]); tick_cls.ifields = [("s", SVC)]
+tick_cls.methods = [
+    Method(TICK, "<init>", "(" + SVC + ")V", CTOR, 2, ctor_super(OBJ, [("iput-object", 1, 0, f_ts)])),
+    Method(TICK, "run", "()V", PUB, 2, [("iget-object", 0, 1, f_ts), call("tick", regs=[0]), ("return-void",)]),
+]
+
 # ------------------------------------------------------------------ Service
-svc = Cls(SVC, SERV, [OPL, OEL, AFL])
+svc = Cls(SVC, SERV, [OPL, OEL, AFL, "Landroid/media/MediaPlayer$OnCompletionListener;"])
 svc.sfields = [("inst", SVC), ("quiet", "Z"), ("vol", "F"), ("bt", "Z")]
 svc.ifields = [("mp", MP), ("names", "[" + STR), ("urls", "[" + STR), ("idx", "I"), ("code", "I"), ("fg", "Z"),
-               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL), ("stream", "I"), ("dev", DEV), ("rng", "Z"), ("prevRinger", "I")]
+               ("resume", "Z"), ("session", MS), ("nm", NM), ("am", AM), ("noisy", NZ), ("wl", WL), ("dnd", "Z"), ("prevFilter", "I"), ("prevPolicy", NPOL), ("stream", "I"), ("dev", DEV), ("rng", "Z"), ("prevRinger", "I"), ("want", "Z"), ("stuck", "I"), ("fails", "I"), ("hnd", HND), ("tk", TICK), ("pwl", PWL)]
 GSS = (CTX, "getSystemService", "(" + STR + ")" + OBJ)
 def eq_branch(action, target_label, reg_str=0, tmp=1, tmp2=2):
     return [("const-string", tmp, action), iv("Ljava/lang/String;", "equals", "(" + OBJ + ")Z", [tmp, reg_str]),
@@ -276,6 +286,13 @@ on_create = [
     iv(IF, "<init>", "(" + STR + ")V", [1, 2], "invoke-direct"),
     iv(CTX, "registerReceiver", "(" + BR + IF + ")" + INT, [p0, 0, 1]),
     ("new-instance", 0, DEV), iv(DEV, "<init>", "(" + SVC + ")V", [0, p0], "invoke-direct"), ("iput-object", 0, p0, f_dev),
+    iv("Landroid/os/Looper;", "getMainLooper", "()Landroid/os/Looper;", [], "invoke-static"), ("move-result-object", 3),
+    ("new-instance", 4, HND), iv(HND, "<init>", "(Landroid/os/Looper;)V", [4, 3], "invoke-direct"), ("iput-object", 4, p0, f_hnd),
+    ("new-instance", 4, TICK), iv(TICK, "<init>", "(" + SVC + ")V", [4, p0], "invoke-direct"), ("iput-object", 4, p0, f_tk),
+    ("const-string", 3, "power"), ("invoke-virtual", [p0, 3], GSS), ("move-result-object", 3), ("check-cast", 3, "Landroid/os/PowerManager;"),
+    ("const/4", 4, 1), ("const-string", 2, "RadioNik:radio"),
+    iv("Landroid/os/PowerManager;", "newWakeLock", "(I" + STR + ")" + PWL, [3, 4, 2]), ("move-result-object", 3),
+    ("const/4", 4, 0), iv(PWL, "setReferenceCounted", "(Z)V", [3, 4]), ("iput-object", 3, p0, f_pwl),
     ("iget-object", 1, p0, f_am), ("const/4", 2, 0),
     iv(AM, "registerAudioDeviceCallback", "(" + ADC + "Landroid/os/Handler;)V", [1, 0, 2]),
     ("return-void",)]
@@ -323,6 +340,8 @@ start = [
     (":", "ok"),
     call("release", regs=[p0]),
     ("iget-object", 2, p0, f_wl), iv(WL, "acquire", "()V", [2]),
+    ("const/4", 3, 1), ("iput-boolean", 3, p0, f_want), ("const/4", 3, 0), ("iput", 3, p0, f_stuck),
+    ("iget-object", 2, p0, f_pwl), iv(PWL, "acquire", "()V", [2]),
     ("new-instance", 2, MP), iv(MP, "<init>", "()V", [2], "invoke-direct"), ("iput-object", 2, p0, f_mp),
     ("sget-boolean", 3, f_quiet), ("if-eqz", 3, "media"), ("sget-boolean", 3, f_bt), ("if-nez", 3, "media"),
     ("const/4", 3, 4), ("goto", "stype"),
@@ -332,13 +351,16 @@ start = [
     ("const/4", 3, 1), iv(MP, "setWakeMode", "(" + CTX + "I)V", [2, p0, 3]),
     iv(MP, "setOnPreparedListener", "(" + OPL + ")V", [2, p0]),
     iv(MP, "setOnErrorListener", "(" + OEL + ")V", [2, p0]),
+    iv(MP, "setOnCompletionListener", "(" + OCL + ")V", [2, p0]),
     (":", "ts"),
     ("aget-object", 3, 0, 1), iv(MP, "setDataSource", "(" + STR + ")V", [2, 3]),
     iv(MP, "prepareAsync", "()V", [2]),
     (":", "te"),
     ("const/4", 3, 1), call("setCode", "(I)V", [p0, 3]),
+    ("const-wide/16", 3, 10000), call("sched", "(J)V", [p0, 3, 4]),
     (":", "ret"), ("return-void",),
-    (":", "h"), call("release", regs=[p0]), ("const/4", 3, 4), call("setCode", "(I)V", [p0, 3]), ("return-void",)]
+    (":", "h"), call("release", regs=[p0]), ("const/4", 3, 4), call("setCode", "(I)V", [p0, 3]),
+    ("const-wide/16", 3, 10000), call("sched", "(J)V", [p0, 3, 4]), ("return-void",)]
 
 L = 1; p0 = L
 release = [
@@ -350,6 +372,7 @@ toggle = [  # L=2
     ("iget", 0, 2, f_code), ("const/4", 1, 1), ("if-eq", 0, 1, "p"), ("const/4", 1, 2), ("if-eq", 0, 1, "p"),
     call("start", regs=[2]), ("return-void",), (":", "p"), call("pause", regs=[2]), ("return-void",)]
 pause = [  # L=1
+    call("wantOff", regs=[1]),
     ("iget", 0, 1, f_code), ("if-eqz", 0, "r"), call("release", regs=[1]),
     ("const/4", 0, 3), call("setCode", "(I)V", [1, 0]), (":", "r"), ("return-void",)]
 L = 3; p0, p1 = L, L + 1
@@ -358,12 +381,47 @@ step = [
     ("iget", 2, p0, f_idx), ("add-int", 2, 2, p1), ("add-int", 2, 2, 1), ("rem-int", 2, 2, 1),
     ("iput", 2, p0, f_idx), call("start", regs=[p0]), (":", "r"), ("return-void",)]
 quit_ = [  # L=1
-    call("release", regs=[1]), ("const/4", 0, 0), ("iput", 0, 1, f_code), call("applyMode", regs=[1]), call("push", regs=[1]),
+    call("wantOff", regs=[1]), call("release", regs=[1]), ("const/4", 0, 0), ("iput", 0, 1, f_code), call("applyMode", regs=[1]), call("push", regs=[1]),
     ("const/4", 0, 1), iv(SERV, "stopForeground", "(Z)V", [1, 0]),
     ("const/4", 0, 0), ("iput-boolean", 0, 1, f_fg),
     iv(SERV, "stopSelf", "()V", [1]), ("return-void",)]
-on_prepared = [("sget", 0, f_vol), iv(MP, "setVolume", "(FF)V", [2, 0, 0]), iv(MP, "start", "()V", [2]), ("const/4", 0, 2), call("setCode", "(I)V", [1, 0]), ("return-void",)]
-on_error = [call("release", regs=[1]), ("const/4", 0, 4), call("setCode", "(I)V", [1, 0]), ("const/4", 0, 1), ("return", 0)]
+on_prepared = [("const/4", 0, 0), ("iput", 0, 1, f_fails), ("sget", 0, f_vol), iv(MP, "setVolume", "(FF)V", [2, 0, 0]), iv(MP, "start", "()V", [2]), ("const/4", 0, 2), call("setCode", "(I)V", [1, 0]), ("return-void",)]
+L = 3; p0 = L
+on_error = [  # veza pukla ili stanica prekinula prijenos -> ponovno spajanje (ako korisnik nije sam zaustavio)
+    call("release", regs=[p0]),
+    ("iget-boolean", 0, p0, f_want), ("if-nez", 0, "w"),
+    ("const/4", 0, 4), call("setCode", "(I)V", [p0, 0]), ("const/4", 0, 1), ("return", 0),
+    (":", "w"),
+    ("iget", 0, p0, f_fails), ("const/4", 1, 1), ("add-int", 0, 0, 1), ("iput", 0, p0, f_fails),
+    ("const/4", 1, 2), ("if-ne", 0, 1, "c1"), ("const/4", 0, 4), call("setCode", "(I)V", [p0, 0]), ("goto", "s"),
+    (":", "c1"), ("const/4", 0, 1), call("setCode", "(I)V", [p0, 0]),
+    (":", "s"), ("const-wide/16", 0, 3000), call("sched", "(J)V", [p0, 0, 1]),
+    ("const/4", 0, 1), ("return", 0)]
+on_completion = [("const/4", 0, 0), call("onError", "(" + MP + "II)Z", [p0, p0 + 1, 0, 0]), ("return-void",)]
+L = 2; p0 = L
+sched = [  # (J) ms
+    ("iget-object", 0, p0, f_hnd), ("iget-object", 1, p0, f_tk),
+    iv(HND, "removeCallbacks", "(Ljava/lang/Runnable;)V", [0, 1]),
+    iv(HND, "postDelayed", "(Ljava/lang/Runnable;J)Z", [0, 1, p0 + 1, p0 + 2]), ("return-void",)]
+want_off = [
+    ("const/4", 0, 0), ("iput-boolean", 0, p0, f_want),
+    ("iget-object", 0, p0, f_hnd), ("iget-object", 1, p0, f_tk), iv(HND, "removeCallbacks", "(Ljava/lang/Runnable;)V", [0, 1]),
+    ("iget-object", 0, p0, f_pwl), iv(PWL, "release", "()V", [0]), ("return-void",)]
+L = 3; p0 = L
+tick = [  # svakih 10 s dok radio treba svirati: ako je stao ili zapeo, spoji ponovno
+    ("iget-boolean", 0, p0, f_want), ("if-eqz", 0, "r"),
+    ("iget-object", 0, p0, f_mp), ("if-eqz", 0, "restart"),
+    ("iget", 1, p0, f_code), ("const/4", 2, 2), ("if-ne", 1, 2, "c1"),
+    (":", "ts"), iv(MP, "isPlaying", "()Z", [0]), ("move-result", 1), (":", "te"),
+    ("if-eqz", 1, "count"), ("const/4", 1, 0), ("iput", 1, p0, f_stuck), ("goto", "again"),
+    (":", "c1"), ("const/4", 2, 1), ("if-ne", 1, 2, "again"),
+    (":", "count"),
+    ("iget", 1, p0, f_stuck), ("const/4", 2, 1), ("add-int", 1, 1, 2), ("iput", 1, p0, f_stuck),
+    ("const/4", 2, 3), ("if-lt", 1, 2, "again"),
+    (":", "restart"), call("start", regs=[p0]), ("return-void",),
+    (":", "again"), ("const-wide/16", 0, 10000), call("sched", "(J)V", [p0, 0, 1]),
+    (":", "r"), ("return-void",),
+    (":", "h"), ("goto", "restart")]
 L = 2; p0, p1 = L, L + 1
 focus = [
     ("sget-boolean", 0, f_quiet), ("if-nez", 0, "r"),
@@ -473,7 +531,7 @@ push = [
     (":", "r"), ("return-void",)]
 
 on_destroy = [  # L=1
-    call("unreg", regs=[1]), call("release", regs=[1]),
+    call("wantOff", regs=[1]), call("unreg", regs=[1]), call("release", regs=[1]),
     ("iget-object", 0, 1, f_ses), iv(MS, "release", "()V", [0]),
     ("iget-object", 0, 1, f_nz), iv(CTX, "unregisterReceiver", "(" + BR + ")V", [1, 0]),
     ("const/4", 0, 0), ("iput", 0, 1, f_code), call("applyMode", regs=[1]), call("push", regs=[1]),
@@ -583,7 +641,11 @@ svc.methods = [
     Method(SVC, "step", "(I)V", PUB, 5, step),
     Method(SVC, "quit", "()V", PUB, 2, quit_),
     Method(SVC, "onPrepared", "(" + MP + ")V", PUB, 3, on_prepared),
-    Method(SVC, "onError", "(" + MP + "II)Z", PUB, 5, on_error),
+    Method(SVC, "onError", "(" + MP + "II)Z", PUB, 3 + 4, on_error),
+    Method(SVC, "onCompletion", "(" + MP + ")V", PUB, 3 + 2, on_completion),
+    Method(SVC, "sched", "(J)V", PUB, 2 + 3, sched),
+    Method(SVC, "wantOff", "()V", PUB, 2 + 1, want_off),
+    Method(SVC, "tick", "()V", PUB, 3 + 1, tick, tries=[("ts", "te", "h")]),
     Method(SVC, "onAudioFocusChange", "(I)V", PUB, 4, focus),
     Method(SVC, "setCode", "(I)V", PUB, 10, set_code, tries=[("ts", "te", "h")]),
     Method(SVC, "name", "()" + STR, PUB, 4, name),
@@ -603,4 +665,4 @@ svc.methods = [
 next(m for m in svc.methods if m.name == "start").tries = [("ts", "te", "h")]
 
 def dex():
-    return build([main, brg, cb, nz, dev, svc])
+    return build([main, brg, cb, nz, dev, tick_cls, svc])
