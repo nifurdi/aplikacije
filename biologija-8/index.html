@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rast, razvoj i razmnožavanje – Biologija 8 (v1.0.0)</title>
+<meta name="claude:search" content="Interaktivna skripta za Biologiju 8 o rastu, razvoju i razmnožavanju čovjeka: poglavlja o mitozi, mejozi, nasljeđivanju, trudnoći i spolno prenosivim bolestima, kartice s pitanjima koje se okreću i probni ispit. Prilagođena mobitelu. Verzija 1.0.">
+<style>
+:root{--bg:#fbf4e6;--ink:#1d2b29;--teal:#18625f;--teal2:#2a8a84;--coral:#e0664a;--sun:#f5c25f;--mint:#d9eee7;--card:#ffffff;--muted:#66756f;--line:#e7dccb}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-text-size-adjust:100%;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 16px;border-bottom-left-radius:22px;border-bottom-right-radius:22px;box-shadow:0 6px 18px rgba(24,98,95,.25)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:19px;line-height:1.2;margin:0;font-weight:800;letter-spacing:.2px}
+.sub{font-size:13px;opacity:.85;margin-top:3px}
+.ver{font-size:12px;font-weight:700;background:var(--sun);color:#3a2a06;padding:4px 10px;border-radius:999px;white-space:nowrap}
+main{max-width:600px;margin:0 auto;padding:18px 16px calc(120px + env(safe-area-inset-bottom))}
+.view{display:none}
+.view.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fffdf8;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.05)}
+nav button{flex:1;max-width:200px;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--muted);padding:10px 6px;border-radius:14px;cursor:pointer;min-height:48px}
+nav button .em{display:block;font-size:20px;line-height:1.1;margin-bottom:2px}
+nav button.on{color:var(--teal);background:var(--mint)}
+.hero{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.05);margin-bottom:16px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:var(--sun);opacity:.45}
+.hero h2{margin:0 0 6px;font-size:17px;color:var(--teal)}
+.hero p{margin:0;font-size:14.5px;color:#354643}
+.chip-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none;margin:0 -4px}
+.chip-row::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;min-height:40px}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+details{background:var(--card);border-radius:18px;margin:0 0 12px;box-shadow:0 2px 8px rgba(0,0,0,.04);overflow:hidden;border:1px solid #f1e8d8}
+summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;gap:12px;align-items:center;font-weight:800;font-size:16px;color:var(--teal);min-height:56px}
+summary::-webkit-details-marker{display:none}
+summary .num{flex:0 0 auto;width:34px;height:34px;border-radius:12px;background:var(--sun);color:#3a2a06;display:flex;align-items:center;justify-content:center;font-size:15px}
+summary .pg{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+summary:after{content:"＋";color:var(--coral);font-weight:800;margin-left:4px}
+details[open] summary:after{content:"－"}
+.body{padding:0 18px 18px;font-size:15px}
+.body p{margin:0 0 10px}
+.body ul{margin:0 0 12px;padding-left:20px}
+.body li{margin-bottom:6px}
+.tag{display:inline-block;background:var(--mint);color:var(--teal);font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;margin:0 0 10px}
+.card-stage{perspective:1200px;height:340px;margin:6px 0 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.inner{position:relative;width:100%;height:100%;transition:transform .65s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.card-stage.flip .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:26px;padding:24px 22px;display:flex;flex-direction:column;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 30px rgba(24,98,95,.18);overflow:auto}
+.front{background:linear-gradient(160deg,#fff 0%,#fff6e4 100%);border:2px solid #f2dfb8}
+.back{background:linear-gradient(160deg,var(--teal) 0%,var(--teal2) 100%);color:#fff;transform:rotateY(180deg)}
+.face .lbl{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.75;margin-bottom:10px}
+.face .txt{font-size:19px;font-weight:700;line-height:1.35}
+.back .txt{font-size:16.5px;font-weight:600}
+.hint{text-align:center;font-size:13px;color:var(--muted);margin:-6px 0 12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;border-radius:16px;padding:14px 10px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;min-height:52px;background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.btn.ok{background:var(--teal);color:#fff}
+.btn.no{background:#fde7df;color:#8a3420}
+.btn.wide{grid-column:1/-1;background:var(--sun);color:#3a2a06}
+.btn:disabled{opacity:.4}
+.progress{height:10px;background:#eadfcb;border-radius:999px;overflow:hidden;margin:6px 0 4px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--coral),var(--sun));border-radius:999px;transition:width .4s}
+.count{font-size:13px;color:var(--muted);text-align:center;margin-bottom:10px}
+.q{background:#fff;border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.q .qn{font-size:12px;font-weight:800;color:var(--coral);letter-spacing:.4px;text-transform:uppercase}
+.q .qt{font-weight:700;font-size:16px;margin:4px 0 12px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:12px 12px;margin:0 0 8px;cursor:pointer;background:#fffdf9;min-height:48px;font-size:15px}
+.opt input{margin-top:3px;width:20px;height:20px;flex:0 0 auto;accent-color:var(--teal)}
+.opt.sel{border-color:var(--teal);background:var(--mint)}
+.opt.right{border-color:#2e9d6a;background:#dff5ea}
+.opt.wrong{border-color:#d9533b;background:#fde4dc}
+.why{display:none;font-size:14px;background:#f4f8f6;border-radius:12px;padding:10px 12px;margin-top:8px;color:#2d3f3c}
+.why.show{display:block}
+.score{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;border-radius:22px;padding:20px;text-align:center;margin-bottom:16px}
+.score .big{font-size:40px;font-weight:900;line-height:1}
+.score .small{font-size:14px;opacity:.9;margin-top:6px}
+.primary{width:100%;border:0;border-radius:16px;padding:15px;font:inherit;font-weight:800;font-size:16px;background:var(--coral);color:#fff;cursor:pointer;min-height:54px;margin:8px 0 4px;box-shadow:0 6px 14px rgba(224,102,74,.3)}
+.primary:disabled{opacity:.45;box-shadow:none}
+.ghost{width:100%;border:1.5px solid var(--teal);border-radius:16px;padding:13px;font:inherit;font-weight:800;background:#fff;color:var(--teal);cursor:pointer;min-height:50px;margin-top:8px}
+.note{font-size:12.5px;color:var(--muted);text-align:center;margin:16px 0 0}
+footer{font-size:12px;color:var(--muted);text-align:center;padding:10px 0 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>Rast, razvoj i razmnožavanje</h1>
+      <div class="sub">Biologija 8 · skripta, kartice i probni ispit</div>
+    </div>
+    <span class="ver">v1.0.0</span>
+  </div>
+</header>
+
+<main>
+  <!-- SKRIPTA -->
+  <section class="view on" id="v-skripta">
+    <div class="hero">
+      <h2>Dobrodošao/la u skriptu</h2>
+      <p>Gradivo je složeno tematski, od rasta stanica do zdravlja spolnog sustava. Stranice udžbenika su u originalu pomiješane, pa je redoslijed ovdje prilagođen učenju. Brojevi u zagradi pokazuju stranice udžbenika.</p>
+    </div>
+    <div id="skripta"></div>
+    <p class="note">Ovu skriptu čitaj zajedno s udžbenikom. Slike i tablice iz knjige nisu ovdje prikazane.</p>
+  </section>
+
+  <!-- KARTICE -->
+  <section class="view" id="v-kartice">
+    <div class="hero">
+      <h2>Kartice s pitanjima</h2>
+      <p>Odgovori razmisli naglas, a zatim okreni karticu i provjeri. Označi što znaš, a što još vježbaš.</p>
+    </div>
+    <div class="chip-row" id="chips"></div>
+    <div class="progress"><i id="bar" style="width:0%"></i></div>
+    <div class="count" id="count"></div>
+    <div class="card-stage" id="stage" role="button" aria-label="Okreni karticu" tabindex="0">
+      <div class="inner">
+        <div class="face front"><div class="lbl">Pitanje</div><div class="txt" id="qtxt"></div></div>
+        <div class="face back"><div class="lbl">Odgovor</div><div class="txt" id="atxt"></div></div>
+      </div>
+    </div>
+    <div class="hint" id="hint">Dodirni karticu za odgovor</div>
+    <div class="btns">
+      <button class="btn no" id="bNo">Još vježbam</button>
+      <button class="btn ok" id="bOk">Znam ✓</button>
+      <button class="btn" id="bPrev">← Prethodna</button>
+      <button class="btn" id="bNext">Sljedeća →</button>
+      <button class="btn wide" id="bShuf">Promiješaj kartice</button>
+    </div>
+    <p class="note" id="resetNote"></p>
+  </section>
+
+  <!-- ISPIT -->
+  <section class="view" id="v-ispit">
+    <div class="hero">
+      <h2>Probni ispit znanja</h2>
+      <p>20 pitanja s ponuđenim odgovorima. Odaberi odgovor, a zatim provjeri. Na kraju dobivaš rezultat i objašnjenja.</p>
+    </div>
+    <div id="examScore"></div>
+    <div id="exam"></div>
+    <button class="primary" id="submitExam">Predaj ispit</button>
+    <button class="ghost" id="restartExam" style="display:none">Riješi ispit ponovno</button>
+  </section>
+  <footer>Verzija 1.0.0 · sljedeće izmjene dolaze kao 1.1, 1.2 itd. na istoj poveznici</footer>
+</main>
+
+<nav>
+  <button class="on" data-view="v-skripta"><span class="em">📖</span>Skripta</button>
+  <button data-view="v-kartice"><span class="em">🃏</span>Kartice</button>
+  <button data-view="v-ispit"><span class="em">📝</span>Ispit</button>
+</nav>
+
+<script>
+/* ---------- SKRIPTA: sadržaj (tematski, prema udžbeniku) ---------- */
+const SECTIONS = [
+{ id:"rast", title:"Živa bića rastu i razmnožavaju se", pages:"str. 24–25", body:[
+ "Rast, razvoj i razmnožavanje obilježja su svih živih bića. Ovise o metabolizmu, procesu kojim organizam dobiva tvari i energiju za život.",
+ ["Rast je povećanje volumena i mase tijela.","Razvoj je promjena građe i oblika tijela tijekom života.","Razmnožavanje osigurava nastanak novih jedinki."],
+ "Kod jednostaničnih organizama dioba stanice istodobno je i razmnožavanje: nastaju dva nova organizma. Životni ciklus božje ovčice i livadne kadulje pokazuje različite razvojne putove od sjemenke ili jajašca do odrasle jedinke.",
+ "Pitanje za razmišljanje: kako se tvoje tijelo mijenja od rođenja do danas?"
+]},
+{ id:"dna", title:"DNA, geni i kromosomi", pages:"str. 26–27", body:[
+ ["DNA je molekula nasljeđa. U eukariota se nalazi u jezgri, a sastoji se od dva dugačka lanca omotana jedan oko drugoga, što nazivamo dvostrukom zavojnicom.","Gen je dio molekule DNA koji određuje neko nasljedno svojstvo.","Kromosom nastaje zbijanjem DNA i proteina. Vidljiv je tek pred diobu stanice.","Prije svake diobe DNA se udvostruči, pa dvostruki kromosom čine dvije sestrinske kromatide."],
+ "Genom je cjelokupni nasljedni materijal organizma. Genom čovjeka zapisan je u 23 kromosoma, a sadrži oko 25 000 gena.",
+ "Stanice svih živih bića sadrže i RNA. Ona prenosi informaciju iz jezgre u citoplazmu, gdje se na ribosomima stvaraju proteini.",
+ "Broj kromosoma u tjelesnim stanicama karakterističan je za vrstu (tablica 2.1). Primjerice, čovjek ih ima 46, mačka 38, a pas 78."
+]},
+{ id:"mitoza", title:"Mitoza: rast i obnova tijela", pages:"str. 24, 27–28", body:[
+ "Mitoza je dioba tjelesnih stanica. Iz jedne stanice nastaju dvije stanice koje su genski identične matičnoj i imaju isti broj kromosoma (2n). Takve stanice nazivamo klonovima.",
+ ["Mitoza omogućuje rast višestaničnih organizama.","Mitoza obnavlja stanice, primjerice kod zacjeljivanja rane na koži.","Neki organizmi regeneriraju izgubljene dijelove: gušter rep, zvjezdača krak, gujavica ili hidra cijelo tijelo."],
+ "Što su organizmi razvijeniji, to su njihove stanice specijaliziranije, pa je regeneracija manje moguća. Čovjek ne može ponovno narasti ruku ili nogu."
+]},
+{ id:"mejoza", title:"Mejoza i spolne stanice", pages:"str. 33–34", body:[
+ "Spolne stanice nastaju mejozom, diobom u spolnim žlijezdama. Mejoza je karakteristična za organizme koji se spolno razmnožavaju.",
+ ["Mejoza I je redukcijska dioba: broj kromosoma se prepolovi.","Mejoza II je slična mitozi: dvostruki kromosomi postaju jednostruki.","Iz jedne stanice nastaju četiri genski različite stanice s n kromosoma."],
+ "Tijekom prve faze mejoze homologni kromosomi se približe, preklope i izmijene dijelove DNA. Taj događaj zove se crossing-over i povećava raznolikost potomaka.",
+ "Kod muškaraca iz jedne stanice nastaju četiri spermija. Kod žena nastaje jedna zrela jajna stanica, a ostale tri propadaju. Od rođenja žena ima oko 400 000 nezrelih jajnih stanica, a tijekom života sazrije njih oko 400.",
+ "Usporedba (tablica 2.2): mitoza daje genski identične stanice s 2n kromosoma i sudjeluje u rastu i obnovi. Mejoza daje genski različite stanice s n kromosoma i sudjeluje u spolnom razmnožavanju."
+]},
+{ id:"spolni", title:"Spolni organi", pages:"str. 30–32", body:[
+ ["Muški spolni organi: spolni ud (penis), mošnja, sjemenici (stvaraju spermije i testosteron), dosjemenici, sjemenovodi, sjemeni mjehurići, prostata i mokraćno-spolna cijev.","Ženski spolni organi: stidnica, rodnica, maternica, jajovodi i jajnici."],
+ "Mošnja održava sjemenike na temperaturi nižoj od tjelesne (33–35 °C), što je važno za stvaranje zdravih spermija.",
+ "Erekcija je ukrućenje spolnog uda zbog zadržavanja krvi. Kod žena je erekcija klitorisa. Ejakulacija je izbacivanje sperme, u jednom ispuštanju od 3 do 5 mililitara s 300 do 500 milijuna spermija.",
+ "Jajnici proizvode jajne stanice i ženske spolne hormone estrogen i progesteron. Jajovodi vode jajnu stanicu do maternice i u njima se obično događa oplodnja. Maternica je mišićni organ u kojem se razvija plod."
+]},
+{ id:"pubertet", title:"Pubertet i životni ciklus čovjeka", pages:"str. 29, 36–39", body:[
+ "Životni ciklus čovjeka čine zigota, dijete, odrasla osoba i spolne stanice koje ponovno stvaraju zigotu.",
+ ["Dojenačka dob: novorođenče raste uz majčino mlijeko, njeguje se i uči prepoznavati bliske osobe.","Djetinjstvo: uči hodati, govoriti, jesti i kontrolirati mokrenje; kreće u vrtić i školu.","Pubertet: kod djevojčica obično između 10. i 15. godine, kod dječaka između 12. i 16. godine. Javljaju se spolni hormoni, sekundarna spolna obilježja, prva menstruacija kod djevojčica i polucija kod dječaka.","Mladenaštvo (adolescencija): tjelesni rast se završava, ali psihički razvoj još traje.","Zrela dob: vrhunac stvaralaštva. Oko 45. ili 50. godine nastupa klimakterij, kod žena menopauza."],
+ "Starost donosi usporavanje procesa u organizmu, vidljive promjene poput sijede kose i naborane kože, a prirodno završava život smrću. Prosječan životni vijek u Hrvatskoj je oko 75 godina za muškarce i 80 za žene.",
+ "Pitanje za razmišljanje: što iskustvo starijih ljudi može naučiti mlade?"
+]},
+{ id:"menstrualni", title:"Menstrualni ciklus i oplodnja", pages:"str. 32–35", body:[
+ ["Jajna stanica sazrijeva u prosjeku svakih 28 dana i izlazi iz jajnika. To je ovulacija, koja se obično događa 14 dana prije menstruacije.","Menstruacija je ljuštenje sluznice maternice i traje u prosjeku od 3 do 7 dana. Najčešće se javlja u ciklusu od 26 do 31 dan."],
+ "Oplodnja je spajanje jezgri spermija i jajne stanice. Nastaje zigota s 2n = 46 kromosoma. Spermij može preživjeti nekoliko dana u ženskom spolnom sustavu, pa su plodni dani oni prije ovulacije i dan nakon nje.",
+ "Zigota se dijeli mitozom: 2, 4, 8 stanica i tako dalje. Zametak se nakon nekoliko dana ugnijezdi u sluznicu maternice.",
+ "Pitanje za razmišljanje: zašto je važno redovito održavati higijenu tijekom menstruacije?"
+]},
+{ id:"spol", title:"Kako nastaje spol djeteta", pages:"str. 40", body:[
+ "Čovjek ima 22 para tjelesnih kromosoma i jedan par spolnih kromosoma. Žene imaju XX, a muškarci XY.",
+ ["Jajna stanica uvijek nosi kromosom X.","Spermij može nositi X ili Y. Upravo spermij određuje spol djeteta.","Spermij s X daje djevojčicu (44 + XX), a spermij s Y dječaka (44 + XY)."],
+ "U svijetu se na 105 rođenih dječaka u prosjeku rodi 100 djevojčica. Y kromosom je manji, pa spermiji koji ga nose mogu brže doći do jajne stanice."
+]},
+{ id:"nasljedivanje", title:"Nasljeđivanje svojstava", pages:"str. 41, 43", body:[
+ "Od svakog roditelja dobivamo po jedan gen za pojedino svojstvo. Gen koji se izražava u potomku naziva se dominantnim, a gen koji je potisnut recesivnim.",
+ ["Dominantna svojstva: smeđe oči, slobodna ušna resica, normalna pigmentacija kože, ravan palac, tamna kosa, mogućnost poprečnog savijanja jezika.","Recesivna svojstva: plave oči, srasla ušna resica, albinizam, autostopistički palac, svijetla kosa, nemogućnost poprečnog savijanja jezika."],
+ "Recesivno svojstvo vidljivo je samo ako ga potomak naslijedi od oba roditelja. Zato djeca često nalikuju roditeljima, ali nisu identična s njima.",
+ "Stečena svojstva nastaju tijekom života, primjerice mišićna masa od tjelovježbe. Ne nasljeđuju se, za razliku od svojstava određenih genima. Temelje genetike postavio je Gregor Mendel (1822–1884)."
+]},
+{ id:"mutacije", title:"Mutacije", pages:"str. 42", body:[
+ "Promjene na genima nazivamo genskim mutacijama, a promjene broja ili građe kromosoma kromosomskim mutacijama.",
+ ["Nasljedne mutacije nastaju u spolnim stanicama i prenose se na potomke. Primjer je albinizam, kod kojeg nedostaje pigment melanin.","Nenasljedne mutacije nastaju u tjelesnim stanicama i ne prenose se na potomke. Primjer je različita boja očiju u jednog organizma."],
+ "Mutacije mogu nastati zbog zračenja, ultraljubičastih zraka ili štetnih tvari. Češće se javljaju kod starijih osoba.",
+ "Downov sindrom je kromosomska mutacija. Osoba ima tri kromosoma 21, pa ukupno 47 kromosoma."
+]},
+{ id:"blizanci", title:"Blizanci", pages:"str. 43", body:[
+ ["Jednojajčani blizanci nastaju iz jedne oplođene jajne stanice (zigote) koja se nakon nekoliko dioba razdijeli na dvije samostalne stanice. Istog su spola i gotovo identični.","Dvojajčani blizanci nastaju kad se u istom menstrualnom ciklusu oplode dvije jajne stanice. Mogu biti istog ili različitog spola i ne nalikuju više od ostale braće i sestara.","Sijamski blizanci nastaju nepotpunim razdvajanjem jednojajčanih blizanaca tijekom razvoja. Nazvani su prema blizancima Changu i Engu, rođenima 1811. godine u Siamu."]
+]},
+{ id:"zametak", title:"Razvoj zametka i ploda", pages:"str. 43–44", body:[
+ ["Zametak je rani razvojni stadij od oplodnje do otprilike osmog tjedna trudnoće. Nakon osmog tjedna nazivamo ga plodom.","Osnova svih organa oblikuje se do osmog tjedna.","Srce počinje kucati početkom četvrtog tjedna razvoja zametka. Oko 12. tjedna trudnoće majka počinje osjećati prve pokrete ploda."],
+ "Posteljica se stvara iz dijela tkiva oplođene jajne stanice i dijela tkiva majčine sluznice. Preko nje plod dobiva hranu i kisik, a izbacuje otpadne tvari. Krv ploda i majke se ne miješa. Posteljica je jedini poznati organ koji nastaje od tkiva dviju različitih osoba.",
+ "Vodenjak je ovojnica koja štiti plod i ispunjena je plodovom vodom. Pupkovina spaja plod s posteljicom."
+]},
+{ id:"trudnoca", title:"Trudnoća i porođaj", pages:"str. 45–46", body:[
+ ["Trudnoća u prosjeku traje 40 tjedana ili 280 dana, računajući od prvog dana posljednje menstruacije. Dijeli se na tri tromjesečja.","Trudnice trebaju pravilno jesti i izbjegavati pušenje, alkohol, droge i nepropisane lijekove. Ginekolog ili ginekologinja prati razvoj ploda, primjerice ultrazvukom."],
+ "Pred kraj trudnoće plod je dug oko 50 cm i težak oko 3,5 kg. Mišići stijenke maternice počnu se stezati, a to su trudovi. Puca vodenjak, a dijete se rađa kroz rodnicu, najčešće prvo glavom.",
+ "Nakon rođenja dijete prvi put udahne i zaplače. Pupkovina se podveže i prereže, a novorođenče postaje neovisno o krvotoku majke. Nakon djeteta izlazi posteljica.",
+ "Djeca rođena prije 37. tjedna trudnoće zovu se nedonoščad. Neka od njih borave u inkubatoru koji održava temperaturu i opskrbljuje ih kisikom.",
+ "Prva hrana novorođenčeta je majčino mlijeko, koje sadrži sve hranjive tvari i prvu zaštitu od bolesti."
+]},
+{ id:"planiranje", title:"Kako planiramo obitelj", pages:"str. 47–48", body:[
+ "Spolnost je sastavni dio ljudskog bića. Utječe na tijelo, misli, osjećaje i samopoštovanje. Za spolni odnos potrebna je fizička i psihička zrelost oba partnera te odgovorno ponašanje, uz dobro promišljenu odluku.",
+ ["Najsigurnija zaštita od neplanirane trudnoće je spolna apstinencija.","Kontracepcijska sredstva i metode sprečavaju oplodnju, ali nijedna nije potpuno sigurna.","Prirodne metode: mjerenje jutarnje tjelesne temperature (nakon ovulacije raste za oko 0,5 °C), praćenje sluzi na vratu maternice i kalendar. Ne štite od spolno prenosivih bolesti."],
+ ["Kondomi: muški kondom (prezervativ) i ženski kondom (femidom). Jedino su sredstvo koje je dobra, iako ne potpuna, zaštita od spolno prenosivih bolesti.","Dijafragma je opna koja sprječava prodiranje spermija u maternicu. Stavlja je ginekolog ili ginekologinja.","Spirala se ulaže u maternicu, a spermicidne kreme i gelovi uništavaju spermije.","Hormonske kontracepcijske tablete sprječavaju ovulaciju. Prije uzimanja potreban je ginekološki pregled i savjet."],
+ "Važno je znati da se trudnoća može dogoditi i pri prvom spolnom odnosu, prekinutom odnosu te kad se sperma izlije blizu rodnice."
+]},
+{ id:"bolesti", title:"Briga o spolnom sustavu i spolno prenosive bolesti", pages:"str. 49–50", body:[
+ "Spolnim odnosom mogu se prenijeti bolesti spolnog i drugih sustava. Uzročnici zaraznih bolesti mogu biti gljive, protisti, bakterije i virusi.",
+ ["Kandida je gljivica koja se pretjerano razmnoži i uzrokuje upalu. Liječi se lijekovima protiv gljivica.","Klamidija je bakterija koja kod žena uzrokuje iscjedak i upale koje mogu dovesti do neplodnosti, a kod muškaraca bol pri mokrenju.","Gonoreja se očituje gnojnim iscjetkom. Ako se ne liječi, može dovesti do neplodnosti.","Sifilis je bakterija koja ostavlja ranu. Ako se ne liječi, može se proširiti po cijelom tijelu i završiti smrću.","Herpes je virus koji uzrokuje bolne ranice na spolovilu, uz svrbež i peckanje."],
+ ["HPV (humani papiloma virus) može uzrokovati bradavice i rak vrata maternice. Prije početka aktivnog spolnog života preporučuje se cijepljenje.","HIV je virus koji napada obrambene stanice (leukocite). Ne prenosi se socijalnim kontaktom ni komarcima, a prenosi se spolno, krvlju i s majke na dijete. AIDS nije spolna bolest, nego posljedica oslabljenog imunološkog sustava.","Međunarodni dan borbe protiv side obilježava se 1. prosinca."],
+ "Preventiva: muškarci redovito provjeravaju sjemenike (samopregled, uz pojavu zadebljanja ili boli odmah liječnik urolog). Žene samostalno pregledavaju dojke, a preventivno jednom godišnje ultrazvuk ili mamografija. Ginekolog redovito pregledava jajnike, maternicu i vrat maternice."
+]},
+{ id:"higijena", title:"Osobna higijena", pages:"str. 51", body:[
+ "Osobna higijena cijelog tijela i spolnih organa važna je za sprečavanje bolesti i neugodnih mirisa. Bakterije na koži razgrađuju znoj i loj, a time nastaje neugodan miris.",
+ ["Svakodnevno tuširanje i korištenje dezodoransa.","Čisto donje rublje i čistoća ostale odjeće i obuće.","Redovito pranje spolnih organa, a tijekom menstruacije češće mijenjanje uložaka ili tampona."],
+ "Dječaci i muškarci trebaju paziti na sekret koji se nakuplja ispod kožice na spolovilu. Redovito mijenjanje uložaka dio je održavanja higijene tijekom menstruacije."
+]}
+];
+
+function renderSkripta(){
+  const wrap=document.getElementById("skripta");
+  wrap.innerHTML=SECTIONS.map((s,i)=>{
+    const parts=s.body.map(b=>Array.isArray(b)
+      ? "<ul>"+b.map(x=>"<li>"+x+"</li>").join("")+"</ul>"
+      : "<p>"+b+"</p>").join("");
+    return `<details ${i===0?"open":""}><summary><span class="num">${i+1}</span><span>${s.title}</span><span class="pg">${s.pages}</span></summary><div class="body">${parts}</div></details>`;
+  }).join("");
+}
+
+/* ---------- KARTICE ---------- */
+const CARDS = [
+ {s:"rast",q:"Koja su tri glavna obilježja živih bića koja navodi udžbenik?",a:"Rast, razvoj i razmnožavanje. Ovise o metabolizmu."},
+ {s:"rast",q:"Što je rast, a što razvoj?",a:"Rast je povećanje volumena i mase. Razvoj je promjena građe i oblika tijela."},
+ {s:"dna",q:"Što je DNA?",a:"Molekula nasljeđa, dvostruka zavojnica u jezgri eukariota koja sadrži sve nasljedne informacije."},
+ {s:"dna",q:"Što je gen?",a:"Dio molekule DNA koji određuje neko nasljedno svojstvo."},
+ {s:"dna",q:"Što je genom?",a:"Cjelokupni nasljedni materijal organizma. Čovjekov genom je u 23 kromosoma i sadrži oko 25 000 gena."},
+ {s:"dna",q:"Koliko kromosoma ima čovjek u tjelesnim stanicama?",a:"46 kromosoma, odnosno 23 para (2n)."},
+ {s:"dna",q:"Što se događa s DNA prije svake diobe?",a:"Udvostruči se, pa kromosom ima dvije sestrinske kromatide."},
+ {s:"mitoza",q:"Što nastaje iz jedne stanice mitozom?",a:"Dvije genski identične stanice s istim brojem kromosoma (2n). Nazivamo ih klonovima."},
+ {s:"mitoza",q:"Zašto je mitoza važna za organizam?",a:"Omogućuje rast višestaničnih organizama i obnovu stanica, primjerice pri zacjeljivanju rane."},
+ {s:"mitoza",q:"Što je regeneracija?",a:"Obnavljanje izgubljenih dijelova tijela, primjerice repa kod guštera ili cijelog tijela kod hidre."},
+ {s:"mejoza",q:"Što je mejoza?",a:"Dioba u spolnim žlijezdama koja daje spolne stanice s polovičnim brojem kromosoma (n)."},
+ {s:"mejoza",q:"Koliko stanica nastaje mejozom iz jedne stanice i koje su one?",a:"Četiri genski različite stanice s n kromosoma."},
+ {s:"mejoza",q:"Što je crossing-over?",a:"Izmjena dijelova homolognih kromosoma u prvoj fazi mejoze. Povećava raznolikost potomaka."},
+ {s:"mejoza",q:"Zašto se broj kromosoma u mejozi reducira?",a:"Da bi se pri oplodnji spajanjem dviju spolnih stanica (n + n) vratio broj 2n."},
+ {s:"mejoza",q:"Koja je glavna razlika između mitoze i mejoze?",a:"Mitoza daje genski identične stanice s 2n kromosoma. Mejoza daje genski različite stanice s n kromosoma."},
+ {s:"spolni",q:"Koja je uloga mošnje?",a:"Održava sjemenike na temperaturi nižoj od tjelesne (33–35 °C), što je važno za stvaranje spermija."},
+ {s:"spolni",q:"Što proizvode sjemenici?",a:"Spermije i muški spolni hormon testosteron."},
+ {s:"spolni",q:"Koja je uloga prostate?",a:"Luči lužnatu tekućinu koja se miješa sa spermijima i neutralizira kiselost sperme."},
+ {s:"spolni",q:"Što su jajnici?",a:"Ženske spolne žlijezde u kojima sazrijevaju jajne stanice. Luče estrogen i progesteron."},
+ {s:"spolni",q:"Gdje se u pravilu događa oplodnja?",a:"U jajovodu."},
+ {s:"pubertet",q:"Kada počinje pubertet?",a:"Kod djevojčica obično između 10. i 15. godine, a kod dječaka između 12. i 16. godine."},
+ {s:"pubertet",q:"Koji su znakovi puberteta?",a:"Rast tijela, razvoj spolnih organa i sekundarnih spolnih obilježja, prva menstruacija kod djevojčica i polucija kod dječaka."},
+ {s:"pubertet",q:"Kako se zove faza dojenačke dobi u kojoj je dijete uz majčino mlijeko?",a:"Dojenačka dob. Prve godine života, kad dijete privržen majci i uči prepoznavati bliske osobe."},
+ {s:"pubertet",q:"Što je klimakterij?",a:"Prijelazno razdoblje u životu oko 45. ili 50. godine. Kod žena se naziva menopauza, kad prestaje menstruacija."},
+ {s:"menstrualni",q:"Što je ovulacija?",a:"Izlazak zrele jajne stanice iz jajnika. Obično se događa 14 dana prije menstruacije."},
+ {s:"menstrualni",q:"Što je menstruacija?",a:"Ljuštenje sluznice maternice uz krvarenje kroz rodnicu. Traje u prosjeku od 3 do 7 dana."},
+ {s:"menstrualni",q:"Koji su plodni dani?",a:"Dani prije ovulacije i dan nakon nje, kad je oplodnja moguća."},
+ {s:"menstrualni",q:"Što je zigota?",a:"Oplođena jajna stanica s 2n = 46 kromosoma."},
+ {s:"spol",q:"Koji kromosomi određuju spol čovjeka?",a:"Spolni kromosomi: žene XX, muškarci XY."},
+ {s:"spol",q:"Od kojeg roditelja ovisi spol djeteta?",a:"Od oca, jer spermij nosi X ili Y, a jajna stanica uvijek nosi X."},
+ {s:"spol",q:"Koja je kariotipska oznaka djevojčice?",a:"44 + XX."},
+ {s:"nasljedivanje",q:"Što je dominantni gen?",a:"Gen čije se svojstvo izražava u potomka čak i kad je naslijeđen samo od jednog roditelja."},
+ {s:"nasljedivanje",q:"Koje je svojstvo recesivno: tamna ili svijetla kosa?",a:"Svijetla kosa je recesivna, a tamna dominantna."},
+ {s:"nasljedivanje",q:"Što je stečeno svojstvo?",a:"Svojstvo koje se stječe tijekom života, primjerice mišićna masa od tjelovježbe. Ne nasljeđuje se."},
+ {s:"nasljedivanje",q:"Tko je postavio temelje genetike?",a:"Gregor Johann Mendel (1822–1884), češki redovnik i znanstvenik."},
+ {s:"mutacije",q:"Što su mutacije?",a:"Promjene na genima (genske mutacije) ili na broju i građi kromosoma (kromosomske mutacije)."},
+ {s:"mutacije",q:"Koja je razlika između nasljedne i nenasljedne mutacije?",a:"Nasljedne nastaju u spolnim stanicama i prenose se na potomke. Nenasljedne nastaju u tjelesnim stanicama i ne prenose se."},
+ {s:"mutacije",q:"Što je Downov sindrom?",a:"Kromosomska mutacija: tri kromosoma 21, ukupno 47 kromosoma."},
+ {s:"mutacije",q:"Što je albinizam?",a:"Nasljedna mutacija zbog koje nedostaje pigment melanin, pa koža ne može prirodno štititi od UV zraka."},
+ {s:"blizanci",q:"Kako nastaju jednojajčani blizanci?",a:"Iz jedne oplođene jajne stanice koja se razdijeli na dvije samostalne stanice. Istog su spola i gotovo identični."},
+ {s:"blizanci",q:"Kako nastaju dvojajčani blizanci?",a:"Kad se u jednom menstrualnom ciklusu oplode dvije jajne stanice. Mogu biti istog ili različitog spola."},
+ {s:"blizanci",q:"Što su sijamski blizanci?",a:"Blizanci koji su nepotpuno razdvojeni tijekom razvoja jednojajčanih blizanaca."},
+ {s:"zametak",q:"Što je posteljica i iz čega nastaje?",a:"Organ koji opskrbljuje plod hranom i kisikom. Nastaje iz tkiva oplođene jajne stanice i majčine sluznice."},
+ {s:"zametak",q:"Što je vodenjak?",a:"Ovojnica koja štiti plod, ispunjena plodovom vodom."},
+ {s:"zametak",q:"Što spaja plod s posteljicom?",a:"Pupkovina."},
+ {s:"trudnoca",q:"Koliko u prosjeku traje trudnoća?",a:"40 tjedana ili 280 dana, računajući od prvog dana posljednje menstruacije."},
+ {s:"trudnoca",q:"Što je nedonoščad?",a:"Djeca rođena prije 37. tjedna trudnoće."},
+ {s:"trudnoca",q:"Zašto trudnice ne smiju pušiti i piti alkohol?",a:"Štetne tvari mogu preko posteljice ući u krvotok ploda i negativno djelovati na njegov razvoj."},
+ {s:"trudnoca",q:"Što se događa nakon rođenja djeteta?",a:"Dijete prvi put udahne, pupkovina se prereže, a nakon djeteta izlazi posteljica."},
+ {s:"planiranje",q:"Koja je najsigurnija zaštita od neplanirane trudnoće?",a:"Spolna apstinencija, tj. suzdržavanje od spolnog odnosa."},
+ {s:"planiranje",q:"Koje kontracepcijsko sredstvo osim zaštite od trudnoće štiti i od spolno prenosivih bolesti?",a:"Kondom (muški ili ženski). Dobra je, iako ne potpuna, zaštita."},
+ {s:"planiranje",q:"Kako prirodna metoda planiranja obitelji prepoznaje plodne dane?",a:"Mjerenjem jutarnje tjelesne temperature (nakon ovulacije raste za oko 0,5 °C), praćenjem sluzi i kalendarom menstrualnog ciklusa."},
+ {s:"bolesti",q:"Koji je uzročnik klamidije?",a:"Bakterija."},
+ {s:"bolesti",q:"Koji je uzročnik HIV-a i koje stanice napada?",a:"Virus. Napada obrambene stanice, leukocite."},
+ {s:"bolesti",q:"Koja bolest je povezana s virusom HPV?",a:"Bradavice i rak vrata maternice. Prije početka spolnog života preporučuje se cijepljenje."},
+ {s:"bolesti",q:"Koji je uzročnik kandide?",a:"Gljivica."},
+ {s:"bolesti",q:"Zašto je važan samopregled sjemenika i dojki?",a:"Omogućuje rano otkrivanje raka. Svako zadebljanje ili bol treba odmah pokazati liječniku."},
+ {s:"higijena",q:"Zašto je važna osobna higijena?",a:"Sprječava bolesti i neugodne mirise, jer bakterije na koži razgrađuju znoj i loj."}
+];
+
+let deck=[], idx=0, filt="sve", flipped=false, known=new Set();
+try{const k=localStorage.getItem("bio8-known-v1"); if(k) known=new Set(JSON.parse(k));}catch(e){}
+function saveKnown(){try{localStorage.setItem("bio8-known-v1",JSON.stringify([...known]));}catch(e){}}
+
+function buildChips(){
+  const chips=[["sve","Sve"]].concat(SECTIONS.map(s=>[s.id,s.title.split(" ")[0]+" "+(s.title.split(" ")[1]||"")]));
+  document.getElementById("chips").innerHTML=chips.map(([id,t])=>`<button class="chip ${id===filt?"on":""}" data-f="${id}">${t}</button>`).join("");
+}
+function makeDeck(){
+  deck=CARDS.filter(c=>filt==="sve"||c.s===filt);
+  idx=0; flipped=false;
+}
+function shuffle(){
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+  idx=0; flipped=false; render();
+}
+function render(){
+  buildChips();
+  const stage=document.getElementById("stage");
+  stage.classList.remove("flip");
+  flipped=false;
+  if(!deck.length){document.getElementById("qtxt").textContent="Nema kartica.";return;}
+  const c=deck[idx];
+  document.getElementById("qtxt").textContent=c.q;
+  document.getElementById("atxt").textContent=c.a;
+  const doneCount=deck.filter(x=>known.has(CARDS.indexOf(x))).length;
+  document.getElementById("count").textContent=`Kartica ${idx+1} od ${deck.length} · znam: ${doneCount}`;
+  document.getElementById("bar").style.width=(deck.length? Math.round(doneCount/deck.length*100):0)+"%";
+  document.getElementById("bPrev").disabled=idx===0;
+  document.getElementById("bNext").disabled=idx===deck.length-1;
+  document.getElementById("hint").textContent="Dodirni karticu za odgovor";
+}
+function flip(){
+  if(!deck.length) return;
+  flipped=!flipped;
+  document.getElementById("stage").classList.toggle("flip",flipped);
+  document.getElementById("hint").textContent=flipped?"Usporedi s odgovorom pa odluči":"Dodirni karticu za odgovor";
+}
+function mark(ok){
+  if(!deck.length) return;
+  const id=CARDS.indexOf(deck[idx]);
+  ok? known.add(id): known.delete(id);
+  saveKnown();
+  if(idx<deck.length-1){idx++;}
+  render();
+}
+function go(d){
+  if(!deck.length) return;
+  idx=Math.min(deck.length-1,Math.max(0,idx+d));
+  render();
+}
+
+document.getElementById("stage").addEventListener("click",flip);
+document.getElementById("stage").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip();}});
+document.getElementById("bOk").onclick=()=>mark(true);
+document.getElementById("bNo").onclick=()=>mark(false);
+document.getElementById("bPrev").onclick=()=>go(-1);
+document.getElementById("bNext").onclick=()=>go(1);
+document.getElementById("bShuf").onclick=shuffle;
+document.getElementById("chips").addEventListener("click",e=>{
+  const b=e.target.closest("[data-f]"); if(!b) return;
+  filt=b.dataset.f; makeDeck(); render();
+});
+document.getElementById("resetNote").innerHTML='<button class="ghost" style="margin-top:0" id="bReset">Poništi oznake „znam“</button>';
+document.getElementById("bReset").onclick=()=>{known=new Set();saveKnown();render();};
+
+/* ---------- ISPIT ---------- */
+const EXAM = [
+ {q:"Koji je glavni rezultat mitoze?",o:["Dvije genski identične stanice s 2n kromosoma","Četiri genski različite stanice s n kromosoma","Dvije stanice s n kromosoma","Jedna zigota"],c:0,w:"Mitoza daje genski identične stanice s istim brojem kromosoma kao matična stanica."},
+ {q:"Koliko kromosoma ima čovjek u tjelesnoj stanici?",o:["23","44","46","92"],c:2,w:"Čovjek ima 23 para, odnosno 46 kromosoma (2n)."},
+ {q:"Koliko kromosoma ima čovjekova spolna stanica?",o:["46","23","22","44"],c:1,w:"Spolna stanica ima polovični broj kromosoma: n = 23."},
+ {q:"Kojom diobom nastaju spolne stanice?",o:["Mitozom","Mejozom","Ovulacijom","Regeneracijom"],c:1,w:"Mejoza je redukcijska dioba u spolnim žlijezdama."},
+ {q:"Kako se zove izmjena dijelova homolognih kromosoma tijekom mejoze?",o:["Crossing-over","Udvostručivanje","Ovulacija","Polucija"],c:0,w:"Crossing-over povećava genetsku raznolikost potomaka."},
+ {q:"Kako se zove spajanje jezgri spermija i jajne stanice?",o:["Oplodnja","Ovulacija","Dioba","Ugnježđivanje"],c:0,w:"Oplodnjom nastaje zigota s 2n kromosoma."},
+ {q:"Koji spolni kromosom nosi svaka jajna stanica?",o:["Y","X","Oba","Nijedan"],c:1,w:"Jajna stanica uvijek nosi X. Spermij određuje spol djeteta."},
+ {q:"Kakvu kariotipsku oznaku ima dječak?",o:["44 + XX","44 + XY","22 + X","46 + XX"],c:1,w:"Dječak je 44 + XY, a djevojčica 44 + XX."},
+ {q:"Koliko dana u prosjeku traje trudnoća računajući od prve menstruacije?",o:["200","240","280","320"],c:2,w:"Trudnoća traje u prosjeku 280 dana, odnosno 40 tjedana."},
+ {q:"Iz čega nastaje posteljica?",o:["Samo iz majčinog tkiva","Iz tkiva oplođene jajne stanice i majčine sluznice","Iz vodenjaka","Iz pupkovine"],c:1,w:"Posteljica se stvara od tkiva zigote i majke, a krv ploda i majke se ne miješa."},
+ {q:"Koliko se u prosjeku dana prije menstruacije događa ovulacija?",o:["Oko 14 dana","Oko 2 dana","Oko 28 dana","Oko 7 dana"],c:0,w:"Ovulacija se obično događa oko 14 dana prije menstruacije."},
+ {q:"Koji su blizanci istog spola i gotovo identični?",o:["Dvojajčani","Jednojajčani","Sijamski","Različiti po spolu"],c:1,w:"Jednojajčani blizanci nastaju iz jedne zigote koja se razdijeli."},
+ {q:"Koliko kromosoma ima osoba s Downovim sindromom?",o:["46","45","47","48"],c:2,w:"Tri kromosoma 21 daju ukupno 47 kromosoma, to je kromosomska mutacija."},
+ {q:"Koje je svojstvo dominantno?",o:["Svijetla kosa","Plave oči","Tamna kosa","Albinizam"],c:2,w:"Tamna kosa, smeđe oči i slobodna ušna resica su dominantna svojstva."},
+ {q:"Koja je najsigurnija zaštita od neplanirane trudnoće?",o:["Prekinuti odnos","Spolna apstinencija","Mjerenje temperature","Spirala"],c:1,w:"Apstinencija je najsigurnija zaštita. Nijedno sredstvo nije potpuno sigurno."},
+ {q:"Koje sredstvo štiti i od trudnoće i od spolno prenosivih bolesti?",o:["Hormonske tablete","Dijafragma","Kondom","Spirala"],c:2,w:"Kondom je dobra, iako ne potpuna, zaštita od spolno prenosivih bolesti."},
+ {q:"Koji je uzročnik HIV-a?",o:["Bakterija","Gljivica","Virus","Protist"],c:2,w:"HIV je virus koji napada leukocite."},
+ {q:"Koji je uzročnik klamidije?",o:["Virus","Bakterija","Gljivica","Protist"],c:1,w:"Klamidija je bakterijska bolest koja može dovesti do neplodnosti."},
+ {q:"Zašto je mošnja izvan trbušne šupljine?",o:["Zbog zaštite od ozljeda","Jer spermiji nastaju na temperaturi nižoj od tjelesne","Zbog prostora za bubrege","Zbog lakšeg hoda"],c:1,w:"Sjemenici trebaju temperaturu nižu od tjelesne, 33–35 °C, za pravilan razvoj spermija."},
+ {q:"Kada u prosjeku započinje pubertet kod djevojčica?",o:["Između 10. i 15. godine","Između 2. i 5. godine","Između 20. i 25. godine","Oko 45. godine"],c:0,w:"Pubertet kod djevojčica obično počinje između 10. i 15. godine, a kod dječaka između 12. i 16."},
+ {q:"Što je istina o mjerenju jutarnje temperature kao prirodnoj metodi?",o:["Potpuno štiti od spolno prenosivih bolesti","Pomaže prepoznati plodne dane, ali ne štiti od spolno prenosivih bolesti","Nema nikakve veze s ovulacijom","Zamjenjuje ginekološki pregled"],c:1,w:"Prirodne metode pomažu u planiranju obitelji, ali ne štite od spolno prenosivih bolesti."}
+];
+
+let examDone=false;
+function renderExam(){
+  const ex=document.getElementById("exam");
+  ex.innerHTML=EXAM.map((x,i)=>`<div class="q" id="q${i}"><div class="qn">Pitanje ${i+1} / ${EXAM.length}</div><div class="qt">${x.q}</div>`+
+    x.o.map((o,j)=>`<label class="opt"><input type="radio" name="a${i}" value="${j}"><span>${o}</span></label>`).join("")+
+    `<div class="why" id="w${i}">${x.w}</div></div>`).join("");
+  examDone=false;
+  document.getElementById("examScore").innerHTML="";
+  document.getElementById("submitExam").disabled=false;
+  document.getElementById("submitExam").textContent="Predaj ispit";
+  document.getElementById("restartExam").style.display="none";
+}
+document.getElementById("submitExam").onclick=()=>{
+  let correct=0, unanswered=0;
+  EXAM.forEach((x,i)=>{
+    const sel=document.querySelector(`input[name="a${i}"]:checked`);
+    const opts=document.querySelectorAll(`#q${i} .opt`);
+    opts.forEach((el,j)=>{el.classList.remove("sel","right","wrong"); if(j===x.c) el.classList.add("right");});
+    if(!sel){unanswered++;}
+    else{
+      const v=+sel.value;
+      if(v===x.c) correct++;
+      else opts[v].classList.add("wrong");
+    }
+    document.getElementById("w"+i).classList.add("show");
+  });
+  const pct=Math.round(correct/EXAM.length*100);
+  const grade = pct>=90?"Odličan (5)": pct>=75?"Vrlo dobar (4)": pct>=60?"Dobar (3)": pct>=50?"Dovoljan (2)":"Nedovoljan (1)";
+  document.getElementById("examScore").innerHTML=`<div class="score"><div class="big">${correct} / ${EXAM.length}</div><div class="small">${pct}% · ${grade}${unanswered? " · neodgovoreno: "+unanswered:""}</div></div>`;
+  document.getElementById("submitExam").disabled=true;
+  document.getElementById("restartExam").style.display="block";
+  examDone=true;
+  document.getElementById("examScore").scrollIntoView({behavior:"smooth",block:"start"});
+};
+document.getElementById("restartExam").onclick=renderExam;
+
+/* ---------- NAVIGACIJA ---------- */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+  document.getElementById(b.dataset.view).classList.add("on");
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+renderSkripta();
+renderExam();
+makeDeck();
+render();
+</script>
+</body>
+</html>
