@@ -15,9 +15,9 @@
    PICTURE: zaslon "sada svira" s animiranim ekvilajzerom
    COLOUR+TYPE: tamni orah + koraljni signal, Outfit
    LAYOUT: unos gore, tipke stanica u mreži, player traka dolje */
-:root{color-scheme:light dark;
---bg:light-dark(#f6f1ea,#16120f);--card:light-dark(#fffaf3,#221c17);--line:light-dark(#e2d8ca,#3a3029);
---ink:light-dark(#221a14,#f3ebe1);--mute:light-dark(#7a6a5c,#a8998a);--acc:#ff5a3c;--acc2:light-dark(#ffe1d9,#3d1d16)}
+:root{color-scheme:light dark;--bg:#f6f1ea;--card:#fffaf3;--line:#e2d8ca;--ink:#221a14;--mute:#7a6a5c;--acc2:#ffe1d9;--acc:#ff5a3c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16120f;--card:#221c17;--line:#3a3029;--ink:#f3ebe1;--mute:#a8998a;--acc2:#3d1d16}}
+:root[data-theme=dark]{--bg:#16120f;--card:#221c17;--line:#3a3029;--ink:#f3ebe1;--mute:#a8998a;--acc2:#3d1d16}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -52,7 +52,7 @@ form input:focus{border-color:var(--acc);outline:none}
 </style>
 <div class="wrap top">
 <header>
-  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.5</small></h1>
+  <h1>Radio<span>Nik</span> <small class="ver" id="ver">v2.6</small></h1>
   <p class="sub">Upiši ime stanice — RadioNik je pronađe na internetu i doda na tvoju listu.</p>
 </header>
 <form id="f" autocomplete="off">
@@ -141,10 +141,11 @@ h2 small{font-weight:400;font-size:14px;color:var(--mute)}
   </div>
 </div>
 
+<script>window.onerror=function(m,s,l,c){var e=document.getElementById('hint');if(e){e.textContent='Greška u aplikaciji: '+m+' (red '+l+'). Pošalji ovu poruku.';e.className='hint err'}};</script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='radionik.v1';
 const MIRRORS=['de1','de2','fi1','nl1','at1','all'].map(m=>`https://${m}.api.radio-browser.info`);
 const audio=new Audio();audio.preload='none';
@@ -196,8 +197,8 @@ function save(){store();syncNative()}
 async function api(path){
   let lastErr;
   for(const base of MIRRORS){
-    const ac=new AbortController();const t=setTimeout(()=>ac.abort(),8000);
-    try{const r=await fetch(base+path,{signal:ac.signal});clearTimeout(t);if(r.ok)return await r.json()}
+    const ac=window.AbortController?new AbortController():null;const t=setTimeout(()=>{if(ac)ac.abort()},8000);
+    try{const r=await fetch(base+path,ac?{signal:ac.signal}:{});clearTimeout(t);if(r.ok)return await r.json()}
     catch(e){lastErr=e;clearTimeout(t)}
   }
   throw lastErr||new Error('Nema veze');
@@ -344,7 +345,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NATIVE){s
 const scr=$('scr'),sb=$('sb');let sbDrag=null;
 function sbUpd(){const sh=scr.scrollHeight,ch=scr.clientHeight;if(sh<=ch+2){sb.hidden=true;return}sb.hidden=false;
   const r=scr.getBoundingClientRect(),th=Math.max(48,ch*ch/sh);sb.style.height=th+'px';sb.style.top=(r.top+(ch-th)*scr.scrollTop/(sh-ch))+'px'}
-scr.addEventListener('scroll',sbUpd,{passive:true});addEventListener('resize',sbUpd);new ResizeObserver(sbUpd).observe(scr);new MutationObserver(sbUpd).observe(scr,{childList:true,subtree:true});
+scr.addEventListener('scroll',sbUpd,{passive:true});addEventListener('resize',sbUpd);if(window.ResizeObserver)new ResizeObserver(sbUpd).observe(scr);new MutationObserver(sbUpd).observe(scr,{childList:true,subtree:true});
 sb.addEventListener('pointerdown',e=>{sbDrag={y:e.clientY,t:scr.scrollTop};sb.setPointerCapture(e.pointerId);sb.classList.add('drag')});
 sb.addEventListener('pointermove',e=>{if(!sbDrag)return;const sh=scr.scrollHeight,ch=scr.clientHeight,th=sb.offsetHeight;scr.scrollTop=sbDrag.t+(e.clientY-sbDrag.y)*(sh-ch)/Math.max(1,ch-th)});
 const sbEnd=()=>{sbDrag=null;sb.classList.remove('drag')};sb.addEventListener('pointerup',sbEnd);sb.addEventListener('pointercancel',sbEnd);
